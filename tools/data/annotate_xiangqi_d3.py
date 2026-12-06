@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from minibench.datasets.xiangqi.mate_in_one import d3_position_features
-from minibench.datasets.xiangqi.schema import fen_to_board
-from minibench.datasets.xiangqi import reference
-from minibench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves, validate_pv, VALIDATION_VERSION
+from gambitbench.datasets.xiangqi.mate_in_one import d3_position_features
+from gambitbench.datasets.xiangqi.schema import fen_to_board
+from gambitbench.datasets.xiangqi import reference
+from gambitbench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves, validate_pv, VALIDATION_VERSION
 
 WEIGHTS = {"choice_pressure": 0.50, "near_miss_rate": 0.30, "state_load": 0.20}
 LABEL_COUNTS = (("easy", 80), ("medium", 85), ("hard", 85))

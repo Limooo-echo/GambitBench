@@ -1,4 +1,4 @@
-# MiniBench 四维评分：从原答案到架构雷达图
+# GambitBench 四维评分：从原答案到架构雷达图
 
 > 评分版本 2.1.0：Zebra 格子正确率独立展示，一笔画仅历史状态使用过程分；其余过程分、单次运行和维度内任务等权规则保持不变。
 >
@@ -329,7 +329,7 @@ S_R=100(0.65+0.60+0.70)/3=65.00,
 ## 13. 离线入口与结果阅读
 
 ```text
-minibench score-suite --manifest <实验清单> --weights <评分配置> --output <输出目录>
+gambitbench score-suite --manifest <实验清单> --weights <评分配置> --output <输出目录>
 ```
 
 输入是原题、逐题结果或已有轨迹，以及架构、模型、配置和协议等来源信息。输入列表固定比较范围；权重配置固定评分取向；输出目录保存独立产物。评分不调用模型，不自动补跑，也不修改原题、提示词和原实验结果。
@@ -379,7 +379,7 @@ weights:
 使用仓库中的模板检查结构和缺失项：
 
 ```text
-minibench score-suite --manifest config/scoring/manifest.example.yaml --weights config/scoring/weights.yaml --output scoring-output
+gambitbench score-suite --manifest config/scoring/manifest.example.yaml --weights config/scoring/weights.yaml --output scoring-output
 ```
 
 输出目录必须不存在或为空。命令不覆盖已有报告或原实验结果；再次评分时使用新的输出目录。

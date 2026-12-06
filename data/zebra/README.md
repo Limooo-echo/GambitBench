@@ -35,7 +35,7 @@ and final gold remain paired. `tasks.jsonl` remains the three-record smoke set.
 
 ## Independent verification
 
-`src/minibench/datasets/zebra/validation.py` reads each attribute domain from the
+`src/gambitbench/datasets/zebra/validation.py` reads each attribute domain from the
 puzzle background and parses every complete clue using a reviewed finite grammar
 and explicit entity aliases. It does not infer relationships from the answer.
 Z3 assigns integer house positions with per-category `AllDifferent` constraints,

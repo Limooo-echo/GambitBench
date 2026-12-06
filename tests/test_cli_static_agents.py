@@ -2,7 +2,7 @@ from contextlib import redirect_stderr
 import io
 import unittest
 
-from minibench.cli import build_parser
+from gambitbench.cli import build_parser
 
 
 class UnifiedAgentCliTests(unittest.TestCase):

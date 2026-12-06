@@ -8,8 +8,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from minibench.datasets.one_stroke.dataset import one_stroke_task_from_dict
-from minibench.datasets.one_stroke.multimodal import (
+from gambitbench.datasets.one_stroke.dataset import one_stroke_task_from_dict
+from gambitbench.datasets.one_stroke.multimodal import (
     ONE_STROKE_RENDERER_VERSION,
     ONE_STROKE_RENDER_SEED,
     write_contact_sheet,

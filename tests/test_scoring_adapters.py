@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from minibench.scoring.adapters import score_record
+from gambitbench.scoring.adapters import score_record
 
 
 def graph(edges=None, **kwargs):
@@ -164,7 +164,7 @@ class ScoringAdapterTests(unittest.TestCase):
 
     def test_mahjong_discard_ratio_uses_goal_units(self):
         task = {"id": "m", "goal": "max_wait_discard", "hand": [*HAND, "9s"]}
-        with patch("minibench.datasets.mahjong.api.waits_by_discard", return_value={
+        with patch("gambitbench.datasets.mahjong.api.waits_by_discard", return_value={
             "9s": ("E", "1m", "2m", "3m"), "1m": ("E", "1m", "2m")
         }):
             result = self.score("mahjong", answer({"discard": "1m"}), task)
@@ -178,9 +178,9 @@ class ScoringAdapterTests(unittest.TestCase):
 
     def test_mahjong_zero_ratio_denominator(self):
         task = {"id": "m", "goal": "max_wait_discard", "hand": [*HAND, "9s"]}
-        with patch("minibench.datasets.mahjong.api.waits_by_discard", return_value={}), \
-             patch("minibench.datasets.mahjong.dataset.max_wait_discards", return_value=("9s",)), \
-             patch("minibench.datasets.mahjong.evaluation.max_wait_discards", return_value=("9s",)):
+        with patch("gambitbench.datasets.mahjong.api.waits_by_discard", return_value={}), \
+             patch("gambitbench.datasets.mahjong.dataset.max_wait_discards", return_value=("9s",)), \
+             patch("gambitbench.datasets.mahjong.evaluation.max_wait_discards", return_value=("9s",)):
             result = self.score("mahjong", answer({"discard": "1m"}), task)
         self.assertEqual(result["p"], 0)
         self.assertTrue(result["evidence"]["zero_denominator"])

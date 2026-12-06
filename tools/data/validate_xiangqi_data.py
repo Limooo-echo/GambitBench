@@ -18,19 +18,19 @@ from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.core.checkpoint import atomic_write_json
-from minibench.datasets.xiangqi import reference
-from minibench.datasets.xiangqi.schema import (
+from gambitbench.core.checkpoint import atomic_write_json
+from gambitbench.datasets.xiangqi import reference
+from gambitbench.datasets.xiangqi.schema import (
     RULESETS, XIANGQI_FAMILIES, board_to_fen, fen_to_board, internal_rules,
     sample_records, validate_record,
 )
-from minibench.datasets.xiangqi.validation import (
+from gambitbench.datasets.xiangqi.validation import (
     VALIDATION_VERSION, _cchess_in_check, calibrate_cchess,
     compare_standard_legal_moves, validate_position, validate_pv,
 )
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.datasets.xiangqi.variants.search import score_moves
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.rules import Rule
+from gambitbench.datasets.xiangqi.variants.search import score_moves
 
 RELEASE_ID = "xiangqi-2026-09-19-r1"
 GATE_VERSION = "xiangqi-release-gate-v1"
@@ -616,9 +616,9 @@ def audit_release(
         "release_ready": False, "skip_search": skip_search, "families_requested": list(families),
         "inputs": inputs, "independent_calibration": calibrate_cchess(), "families": {}, "reasons": [],
         "validator_hashes": {str(path.relative_to(ROOT)): _hash(path) for path in (
-            Path(__file__).resolve(), ROOT / "tools/data/extract_ccpd_positions.py", ROOT / "src/minibench/datasets/xiangqi/reference.py",
-            ROOT / "src/minibench/datasets/xiangqi/validation.py", ROOT / "src/minibench/datasets/xiangqi/schema.py",
-            ROOT / "src/minibench/datasets/xiangqi/variants/board.py", ROOT / "src/minibench/datasets/xiangqi/variants/search.py")},
+            Path(__file__).resolve(), ROOT / "tools/data/extract_ccpd_positions.py", ROOT / "src/gambitbench/datasets/xiangqi/reference.py",
+            ROOT / "src/gambitbench/datasets/xiangqi/validation.py", ROOT / "src/gambitbench/datasets/xiangqi/schema.py",
+            ROOT / "src/gambitbench/datasets/xiangqi/variants/board.py", ROOT / "src/gambitbench/datasets/xiangqi/variants/search.py")},
         "limitations": ["PV checks validate the two supplied lines, not all possible defences or shortest mate distance.",
                         "Structural position constraints do not independently prove game-history reachability."]}
     if not result["independent_calibration"]["valid"]:

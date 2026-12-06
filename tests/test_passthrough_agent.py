@@ -1,8 +1,8 @@
 from copy import deepcopy
 import unittest
 
-from minibench.agents.passthrough import PassthroughAgent
-from minibench.core.multimodal import ImageAttachment
+from gambitbench.agents.passthrough import PassthroughAgent
+from gambitbench.core.multimodal import ImageAttachment
 
 
 class FakeClient:

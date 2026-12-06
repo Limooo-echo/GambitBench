@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the deterministic MiniBench direct/history one-stroke task sets."""
+"""Build the deterministic GambitBench direct/history one-stroke task sets."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ OUTPUT_DIR = ROOT / "data" / "one_stroke"
 SEED = 20261013
 DEFAULT_ATLAS = OUTPUT_DIR / "sources/atlas.dat.gz"
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.datasets.one_stroke.dataset import (  # noqa: E402
+from gambitbench.datasets.one_stroke.dataset import (  # noqa: E402
     one_stroke_edge_ids,
     one_stroke_task_from_dict,
     simulate_one_stroke_history,
 )
-from minibench.datasets.one_stroke.multimodal import one_stroke_layout_issues  # noqa: E402
+from gambitbench.datasets.one_stroke.multimodal import one_stroke_layout_issues  # noqa: E402
 
 
 def _canonical(edge: tuple[str, str]) -> tuple[str, str]:

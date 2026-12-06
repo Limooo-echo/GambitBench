@@ -7,16 +7,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.agents.cot import CoTAgent
-from minibench.agents.direct import DirectAgent
-from minibench.agents.tree_of_thought import TreeOfThoughtAgent
-from minibench.core.agent import ReasoningConfig
-from minibench.datasets.mahjong.dataset import load_mahjong_tasks
-from minibench.datasets.mahjong.evaluation import (
+from gambitbench.agents.cot import CoTAgent
+from gambitbench.agents.direct import DirectAgent
+from gambitbench.agents.tree_of_thought import TreeOfThoughtAgent
+from gambitbench.core.agent import ReasoningConfig
+from gambitbench.datasets.mahjong.dataset import load_mahjong_tasks
+from gambitbench.datasets.mahjong.evaluation import (
     evaluate_mahjong_tasks,
     write_mahjong_run,
 )
-from minibench.factory.providers import OpenAICompatibleClient
+from gambitbench.factory.providers import OpenAICompatibleClient
 
 
 def response(content, *, finish_reason="stop", native_reasoning=None, tokens=20):

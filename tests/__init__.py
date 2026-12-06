@@ -1,1 +1,1 @@
-"""MiniBench test helpers and regression suites."""
+"""GambitBench test helpers and regression suites."""

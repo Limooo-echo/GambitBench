@@ -3,17 +3,17 @@ import unittest
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from minibench.tasks.one_stroke import OneStrokeTaskAdapter
+from gambitbench.tasks.one_stroke import OneStrokeTaskAdapter
 
 
 def one_stroke_result_from_dict(raw):
     return OneStrokeTaskAdapter().deserialize_result(raw, tasks_by_id={}, evaluation_config={})
-from minibench.datasets.one_stroke.dataset import (
+from gambitbench.datasets.one_stroke.dataset import (
     OneStrokeHistoryEvent,
     one_stroke_task_from_dict,
     simulate_one_stroke_history,
 )
-from minibench.datasets.one_stroke.evaluation import (
+from gambitbench.datasets.one_stroke.evaluation import (
     ONE_STROKE_LEGALITY_SEMANTICS,
     audit_one_stroke_history,
     evaluate_one_stroke_tasks,

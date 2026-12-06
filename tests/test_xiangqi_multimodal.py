@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import warnings
 
-from minibench.datasets.xiangqi.multimodal import (
+from gambitbench.datasets.xiangqi.multimodal import (
     _build_multimodal_prompt,
     _extract_uci,
     board_to_compact,
@@ -14,7 +14,7 @@ from minibench.datasets.xiangqi.multimodal import (
     render_board_png,
     summarize_xiangqi_multimodal,
 )
-from minibench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
 
 
 class FirstMoveAgent:
@@ -112,7 +112,7 @@ class XiangqiMultimodalTests(unittest.TestCase):
 
     def test_shell_launcher_delegates_to_unified_cli(self):
         source = Path("scripts/run_tasks.sh").read_text(encoding="utf-8")
-        self.assertIn("minibench.cli", source)
+        self.assertIn("gambitbench.cli", source)
         self.assertNotIn("urllib.request", source)
 
 

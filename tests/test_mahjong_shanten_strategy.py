@@ -4,8 +4,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 import unittest
 
-from minibench.datasets.mahjong.api import index_to_tile
-from minibench.datasets.mahjong_rule_variants.rules import (
+from gambitbench.datasets.mahjong.api import index_to_tile
+from gambitbench.datasets.mahjong_rule_variants.rules import (
     CYCLIC_ONE_TILE_SUBSTITUTION,
     MODIFIED_RULES,
     RED_DRAGON_WILDCARD,
@@ -13,15 +13,15 @@ from minibench.datasets.mahjong_rule_variants.rules import (
     channel_for_rules,
     is_rule_variant_winning_hand,
 )
-from minibench.datasets.mahjong_rule_variants.evaluation import (
+from gambitbench.datasets.mahjong_rule_variants.evaluation import (
     evaluate_mahjong_rule_variant_task,
     summarize_mahjong_rule_variants,
 )
-from minibench.datasets.mahjong_solo.evaluation import (
+from gambitbench.datasets.mahjong_solo.evaluation import (
     evaluate_mahjong_solo_task,
     summarize_mahjong_solo,
 )
-from minibench.datasets.mahjong_solo.shanten_strategy import (
+from gambitbench.datasets.mahjong_solo.shanten_strategy import (
     mean_episode_shanten_discard_rate,
 )
 from tests.test_mahjong_rule_variants import make_task

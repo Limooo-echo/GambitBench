@@ -5,9 +5,9 @@ from unittest.mock import patch
 import unittest
 import urllib.error
 
-from minibench.agents.passthrough import PassthroughAgent
-from minibench.core.agent import CompletionResult
-from minibench.factory.providers import (
+from gambitbench.agents.passthrough import PassthroughAgent
+from gambitbench.core.agent import CompletionResult
+from gambitbench.factory.providers import (
     OpenAICompatibleClient,
     resolve_provider,
 )
@@ -377,7 +377,7 @@ class OpenAICompatibleClientTests(unittest.TestCase):
 
         with patch.dict("os.environ", {"TEST_KEY": "test-key"}):
             with patch("urllib.request.urlopen", side_effect=effects) as urlopen:
-                with patch("minibench.factory.providers.sleep") as retry_sleep:
+                with patch("gambitbench.factory.providers.sleep") as retry_sleep:
                     output = agent.complete("Question?")
 
         self.assertEqual(output, '{"answer":"C"}')
@@ -430,7 +430,7 @@ class OpenAICompatibleClientTests(unittest.TestCase):
 
         with patch.dict("os.environ", {"TEST_KEY": "test-key"}):
             with patch("urllib.request.urlopen", side_effect=effects):
-                with patch("minibench.factory.providers.sleep") as retry_sleep:
+                with patch("gambitbench.factory.providers.sleep") as retry_sleep:
                     output = agent.complete("Question?")
 
         self.assertEqual(output, '{"ok":true}')
@@ -449,7 +449,7 @@ class OpenAICompatibleClientTests(unittest.TestCase):
 
         with patch.dict("os.environ", {"TEST_KEY": "test-key"}):
             with patch("urllib.request.urlopen", side_effect=effects) as urlopen:
-                with patch("minibench.factory.providers.sleep") as retry_sleep:
+                with patch("gambitbench.factory.providers.sleep") as retry_sleep:
                     with self.assertRaisesRegex(RuntimeError, "offline"):
                         agent.complete("Question?")
 
@@ -474,7 +474,7 @@ class OpenAICompatibleClientTests(unittest.TestCase):
             with patch(
                 "urllib.request.urlopen", side_effect=make_http_error(400)
             ) as urlopen:
-                with patch("minibench.factory.providers.sleep") as retry_sleep:
+                with patch("gambitbench.factory.providers.sleep") as retry_sleep:
                     with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
                         agent.complete("Question?")
 

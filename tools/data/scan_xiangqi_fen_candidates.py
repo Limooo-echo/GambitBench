@@ -9,9 +9,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from minibench.datasets.xiangqi.engines.pikafish import PikafishEngine
-from minibench.datasets.xiangqi.schema import fen_to_board
-from minibench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.engines.pikafish import PikafishEngine
+from gambitbench.datasets.xiangqi.schema import fen_to_board
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
 
 
 def main() -> int:
@@ -46,7 +46,7 @@ def main() -> int:
     counts: dict[str, int] = {}
     accepted = invalid = 0
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    from minibench.datasets.xiangqi.engines.pikafish import (
+    from gambitbench.datasets.xiangqi.engines.pikafish import (
         resolve_pikafish_executable,
     )
 

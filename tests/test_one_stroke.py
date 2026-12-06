@@ -6,13 +6,13 @@ from dataclasses import replace
 from pathlib import Path
 import tempfile
 
-from minibench.datasets.one_stroke.dataset import (
+from gambitbench.datasets.one_stroke.dataset import (
     load_one_stroke_tasks,
     one_stroke_edge_ids,
     one_stroke_task_from_dict,
     simulate_one_stroke_history,
 )
-from minibench.datasets.one_stroke.evaluation import (
+from gambitbench.datasets.one_stroke.evaluation import (
     evaluate_one_stroke_tasks,
     extract_no_solution,
     extract_path,
@@ -22,7 +22,7 @@ from minibench.datasets.one_stroke.evaluation import (
     validate_one_stroke_completion,
     validate_one_stroke_path,
 )
-from minibench.datasets.one_stroke.prompting import (
+from gambitbench.datasets.one_stroke.prompting import (
     build_one_stroke_prompt,
     history_event_prompt,
 )

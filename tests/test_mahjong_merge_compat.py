@@ -6,20 +6,20 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.agents import (
+from gambitbench.agents import (
     CoTAgent, CriticRefineAgent, DirectAgent, PlanThenSolveAgent, TreeOfThoughtAgent,
 )
-from minibench.core.agent import ReasoningConfig
-from minibench.datasets.mahjong_rule_variants.evaluation import (
+from gambitbench.core.agent import ReasoningConfig
+from gambitbench.datasets.mahjong_rule_variants.evaluation import (
     evaluate_mahjong_rule_variant_task, summarize_mahjong_rule_variants,
 )
-from minibench.datasets.mahjong_rule_variants.rules import RED_DRAGON_WILDCARD
-from minibench.datasets.mahjong_solo.evaluation import (
+from gambitbench.datasets.mahjong_rule_variants.rules import RED_DRAGON_WILDCARD
+from gambitbench.datasets.mahjong_solo.evaluation import (
     evaluate_mahjong_solo_task, summarize_mahjong_solo,
 )
-from minibench.factory.config import compose_experiment_config, list_config_presets
-from minibench.experiments.runner import run_family_experiment
-from minibench.scoring.adapters import score_record
+from gambitbench.factory.config import compose_experiment_config, list_config_presets
+from gambitbench.experiments.runner import run_family_experiment
+from gambitbench.scoring.adapters import score_record
 from tools.data.summarize_mahjong_solo_traces import summarize_run
 from tests.test_mahjong_rule_variants import make_task
 from tests.test_mahjong_solo import delayed_tsumo_task, tsumo_task
@@ -73,7 +73,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                 }
                 agent = CoTAgent(FakeClient(["complete hand", '{"action":"tsumo"}'] * 6),
                                  ReasoningConfig(prompt_version="v2"))
-                with patch("minibench.experiments.runner.make_agent_from_config",
+                with patch("gambitbench.experiments.runner.make_agent_from_config",
                            return_value=agent):
                     run_dir, summary = run_family_experiment(config)
                 expected_total = len(channels) if family == "mahjong_rule_variants" else 1

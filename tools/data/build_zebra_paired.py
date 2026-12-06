@@ -22,8 +22,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from derive_zebra_variants import derive_codebook_record, load_jsonl, write_jsonl
-from minibench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
-from minibench.datasets.zebra.validation import verify_record
+from gambitbench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
+from gambitbench.datasets.zebra.validation import verify_record
 
 
 GROUP_FILES = {
@@ -33,7 +33,7 @@ GROUP_FILES = {
 }
 SOURCE_COUNT = 100
 QUOTAS = {"easy": 34, "medium": 33, "hard": 33}
-VALIDATOR = ROOT / "src/minibench/datasets/zebra/validation.py"
+VALIDATOR = ROOT / "src/gambitbench/datasets/zebra/validation.py"
 DATASET_ID = "zebra-paired-20261027"
 
 

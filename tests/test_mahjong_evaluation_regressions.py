@@ -3,20 +3,20 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from minibench.datasets.mahjong.dataset import load_mahjong_tasks
-from minibench.datasets.mahjong.evaluation import (
+from gambitbench.datasets.mahjong.dataset import load_mahjong_tasks
+from gambitbench.datasets.mahjong.evaluation import (
     _transcription_metrics,
     evaluate_mahjong_tasks,
     summarize_mahjong,
 )
-from minibench.datasets.mahjong_rule_variants.evaluation import (
+from gambitbench.datasets.mahjong_rule_variants.evaluation import (
     evaluate_mahjong_rule_variant_tasks,
     extract_mahjong_rule_variant_action,
     summarize_mahjong_rule_variants,
     write_mahjong_rule_variant_run,
 )
-from minibench.datasets.mahjong_rule_variants.rules import STANDARD_RULES
-from minibench.datasets.mahjong_solo.evaluation import (
+from gambitbench.datasets.mahjong_rule_variants.rules import STANDARD_RULES
+from gambitbench.datasets.mahjong_solo.evaluation import (
     evaluate_mahjong_solo_tasks,
     extract_mahjong_solo_action,
     summarize_mahjong_solo,

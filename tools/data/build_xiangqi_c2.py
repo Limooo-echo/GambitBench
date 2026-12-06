@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from minibench.datasets.xiangqi.schema import RULESETS, board_to_fen, validate_record
+from gambitbench.datasets.xiangqi.schema import RULESETS, board_to_fen, validate_record
 from generate_xiangqi_c2_candidates import analyse, independently_verify
-from minibench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves
-from minibench.datasets.xiangqi import reference
+from gambitbench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves
+from gambitbench.datasets.xiangqi import reference
 
 RELEASE_ID = "xiangqi-2026-09-19-r1"
 

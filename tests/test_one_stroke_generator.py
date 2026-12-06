@@ -2,11 +2,11 @@ import random
 import unittest
 from collections import Counter
 
-from minibench.datasets.one_stroke.dataset import (
+from gambitbench.datasets.one_stroke.dataset import (
     has_one_stroke_solution,
     one_stroke_task_from_dict,
 )
-from minibench.datasets.one_stroke.evaluation import validate_one_stroke_path
+from gambitbench.datasets.one_stroke.evaluation import validate_one_stroke_path
 from tools.data.generate_one_stroke_tasks import generate_records
 
 

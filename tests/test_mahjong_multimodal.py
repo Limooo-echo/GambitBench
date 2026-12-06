@@ -9,16 +9,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.datasets.mahjong.dataset import load_mahjong_tasks, task_to_record
-from minibench.datasets.mahjong.evaluation import (
+from gambitbench.datasets.mahjong.dataset import load_mahjong_tasks, task_to_record
+from gambitbench.datasets.mahjong.evaluation import (
     evaluate_mahjong_tasks,
     expected_answer,
     summarize_mahjong,
     write_mahjong_run,
 )
-from minibench.datasets.mahjong.generation import render_mahjong_visual_tasks
-from minibench.datasets.mahjong.prompting import build_mahjong_prompt
-from minibench.datasets.mahjong.visualization import (
+from gambitbench.datasets.mahjong.generation import render_mahjong_visual_tasks
+from gambitbench.datasets.mahjong.prompting import build_mahjong_prompt
+from gambitbench.datasets.mahjong.visualization import (
     MAHJONG_RENDERER_VERSION,
     mahjong_text_labels,
     render_mahjong_task_png,
@@ -330,12 +330,12 @@ class MahjongMultimodalTests(unittest.TestCase):
         environment = renderer_environment()
         self.assertEqual(
             environment["font_regular"],
-            "NotoSansCJKsc-MiniBench-Regular.otf "
+            "NotoSansCJKsc-GambitBench-Regular.otf "
             "sha256=55b4f67b959bcdd092f810a2fee2d6e71a7e138d8ab059f491b800e933513f24",
         )
         self.assertEqual(
             environment["font_bold"],
-            "NotoSansCJKsc-MiniBench-Bold.otf "
+            "NotoSansCJKsc-GambitBench-Bold.otf "
             "sha256=ad0e7d6fbcadba0907804611c9ff7d53f34405a0292bca2f6c33c48e44bcf764",
         )
 

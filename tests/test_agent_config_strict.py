@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 
-from minibench.factory.config import (
+from gambitbench.factory.config import (
     compose_experiment_config,
     list_config_presets,
     validate_experiment_config,

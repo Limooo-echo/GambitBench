@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.datasets.xiangqi.validation import validate_pv
+from gambitbench.datasets.xiangqi.validation import validate_pv
 
 
 def build(records: list[dict]) -> list[dict]:

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "data"))
 import build_xiangqi_c2 as c2
 import generate_xiangqi_c2_candidates as mining
 import build_xiangqi_m2_from_d3 as m2
-from minibench.datasets.xiangqi.schema import fen_to_board
+from gambitbench.datasets.xiangqi.schema import fen_to_board
 
 class GeneratorTests(unittest.TestCase):
     def test_c2_shortage_never_pads_or_publishes(self):

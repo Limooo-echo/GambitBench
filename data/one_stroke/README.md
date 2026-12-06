@@ -1,4 +1,4 @@
-# MiniBench one-stroke tasks
+# GambitBench one-stroke tasks
 
 Every undirected edge must be used exactly once; vertices may be revisited.
 The formal tracks use semantic names throughout task IDs, configs, and scores.

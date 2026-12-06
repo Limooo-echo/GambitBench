@@ -3,12 +3,12 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mini-agent-bench"
+name = "gambitbench"
 version = "0.2.0"
 description = "A multi-dimensional benchmark for disentangling LLM agent architectures across direct, rule-adaptation, history, and multimodal reasoning."
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "MiniBench" }]
+authors = [{ name = "GambitBench" }]
 dependencies = [
     "datasets>=2.20",
     "mahjong>=2.0.0",
@@ -28,7 +28,7 @@ xiangqi-generation = [
 ]
 
 [project.scripts]
-minibench = "minibench.cli:main"
+gambitbench = "gambitbench.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -37,11 +37,11 @@ where = ["src"]
 license-files = ["LICENSE", "licenses/*.txt"]
 
 [tool.setuptools.package-data]
-"minibench" = [
+"gambitbench" = [
     "assets/fonts/*.otf",
     "assets/fonts/PROVENANCE.md",
 ]
-"minibench.datasets.mahjong" = [
+"gambitbench.datasets.mahjong" = [
     "assets/*.md",
     "assets/tiles/*.svg",
     "assets/tiles_png/*.png",

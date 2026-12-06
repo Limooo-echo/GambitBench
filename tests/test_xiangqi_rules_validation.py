@@ -4,14 +4,14 @@ import importlib.util
 import random
 import unittest
 
-from minibench.datasets.xiangqi import reference
-from minibench.datasets.xiangqi.schema import board_to_fen, fen_to_board, validate_record
-from minibench.datasets.xiangqi.validation import (
+from gambitbench.datasets.xiangqi import reference
+from gambitbench.datasets.xiangqi.schema import board_to_fen, fen_to_board, validate_record
+from gambitbench.datasets.xiangqi.validation import (
     calibrate_cchess, compare_standard_legal_moves, validate_position, validate_pv,
 )
-from minibench.datasets.xiangqi.variants.board import Move, VariantBoard
-from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.datasets.xiangqi.variants.search import (
+from gambitbench.datasets.xiangqi.variants.board import Move, VariantBoard
+from gambitbench.datasets.xiangqi.variants.rules import Rule
+from gambitbench.datasets.xiangqi.variants.search import (
     MATE_SCORE, best_moves, evaluate, minimax, score_moves,
 )
 

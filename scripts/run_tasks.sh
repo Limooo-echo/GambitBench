@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# MiniBench — Run selected benchmark task categories
+# GambitBench — Run selected benchmark task categories
 # ==============================================================================
 # Edit the TASKS array below to choose which benchmark tracks to run, OR pass
 # task names directly as command-line arguments.
@@ -24,8 +24,8 @@ cd "$PROJECT_ROOT"
 export PYTHONPATH="$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
-if [[ -n "${MINIBENCH_PYTHON:-}" ]]; then
-  PYTHON_CMD="$MINIBENCH_PYTHON"
+if [[ -n "${GAMBITBENCH_PYTHON:-}" ]]; then
+  PYTHON_CMD="$GAMBITBENCH_PYTHON"
 elif command -v python3 >/dev/null 2>&1; then
   PYTHON_CMD="python3"
 else
@@ -76,7 +76,7 @@ if [[ "$#" -gt 0 ]]; then
 fi
 
 if [[ "${#TASKS[@]}" -eq 0 ]]; then
-  echo "[MiniBench] Error: TASKS list is empty. Uncomment at least one task or pass task names as arguments." >&2
+  echo "[GambitBench] Error: TASKS list is empty. Uncomment at least one task or pass task names as arguments." >&2
   exit 1
 fi
 
@@ -91,7 +91,7 @@ for task in "${TASKS[@]}"; do
 
   run_name="${task}__${AGENT}__${effective_provider}__${RUN_TAG}"
   cmd=(
-    "$PYTHON_CMD" -m minibench.cli run
+    "$PYTHON_CMD" -m gambitbench.cli run
     --task "$task"
     --agent "$AGENT"
     --provider "$effective_provider"
@@ -104,10 +104,10 @@ for task in "${TASKS[@]}"; do
   [[ "$SMOKE" == "true" ]] && cmd+=(--smoke)
   [[ "$DRY_RUN" == "true" ]] && cmd+=(--dry-run)
 
-  printf '\n[MiniBench] Running task=%s | agent=%s | provider=%s | run=%s\n' \
+  printf '\n[GambitBench] Running task=%s | agent=%s | provider=%s | run=%s\n' \
     "$task" "$AGENT" "$effective_provider" "$run_name"
   "${cmd[@]}"
 done
 
-printf '\n[MiniBench] Selected tasks finished (%d run(s)). Artifacts saved under: %s (tag: %s)\n' \
+printf '\n[GambitBench] Selected tasks finished (%d run(s)). Artifacts saved under: %s (tag: %s)\n' \
   "${#TASKS[@]}" "$OUTPUT_DIR" "$RUN_TAG"

@@ -5,13 +5,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.core.checkpoint import CheckpointRun, RunLock, RunLockedError, sidecar_lock_name
-from minibench.tasks.zebra import ZebraTaskAdapter
+from gambitbench.core.checkpoint import CheckpointRun, RunLock, RunLockedError, sidecar_lock_name
+from gambitbench.tasks.zebra import ZebraTaskAdapter
 
 
 def _zebra_sidecar_lock_name(run_name):
     return sidecar_lock_name("zebra", run_name)
-from minibench.experiments.runner import run_family_experiment
+from gambitbench.experiments.runner import run_family_experiment
 
 
 def zebra_record(
@@ -123,10 +123,10 @@ class HistoryAgent:
 
 class ZebraResumeTests(unittest.TestCase):
     def test_legacy_legality_is_recomputed_before_resaving(self):
-        from minibench.datasets.zebra.dataset import zebra_task_from_dict
-        from minibench.datasets.zebra.evaluation import evaluate_zebra_work_item
+        from gambitbench.datasets.zebra.dataset import zebra_task_from_dict
+        from gambitbench.datasets.zebra.evaluation import evaluate_zebra_work_item
         def _load_zebra_predictions(run_dir, *, tasks, work_plan, plan_index):
-            from minibench.core.checkpoint import read_jsonl_objects
+            from gambitbench.core.checkpoint import read_jsonl_objects
             adapter = ZebraTaskAdapter()
             tasks_by_id = {t.id: t for t in tasks}
             return [
@@ -171,7 +171,7 @@ class ZebraResumeTests(unittest.TestCase):
             agent = DirectAgent()
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=agent,
             ):
                 completed_dir, summary = run_family_experiment(config)
@@ -193,7 +193,7 @@ class ZebraResumeTests(unittest.TestCase):
             run_dir.mkdir(parents=True)
             lock = run_dir / ".run.lock"
             lock.write_text("0", encoding="utf-8")
-            with patch("minibench.experiments.runner.make_agent_from_config") as factory:
+            with patch("gambitbench.experiments.runner.make_agent_from_config") as factory:
                 with self.assertRaisesRegex(ValueError, r"unexpected file.*\.run\.lock"):
                     run_family_experiment(config)
                 factory.assert_not_called()
@@ -209,10 +209,10 @@ class ZebraResumeTests(unittest.TestCase):
             config = experiment_config(root, tasks_path, run_name="manifest-gap")
 
             with patch(
-                "minibench.core.checkpoint.CheckpointRun._write_snapshot",
+                "gambitbench.core.checkpoint.CheckpointRun._write_snapshot",
                 side_effect=OSError("initial snapshot failed"),
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(OSError, "initial snapshot failed"):
                     run_family_experiment(config)
@@ -225,7 +225,7 @@ class ZebraResumeTests(unittest.TestCase):
             resumed_agent = DirectAgent()
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=resumed_agent,
             ):
                 _, summary = run_family_experiment(config)
@@ -247,7 +247,7 @@ class ZebraResumeTests(unittest.TestCase):
             )
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=DirectAgent(interrupt=True),
             ):
                 with self.assertRaises(KeyboardInterrupt):
@@ -258,7 +258,7 @@ class ZebraResumeTests(unittest.TestCase):
             state_before = (run_dir / "run_state.json").read_bytes()
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(ValueError, "predictions.jsonl is missing"):
                     run_family_experiment(config)
@@ -278,10 +278,10 @@ class ZebraResumeTests(unittest.TestCase):
             config = experiment_config(root, tasks_path, run_name="state-gap")
 
             with patch(
-                "minibench.core.checkpoint.CheckpointRun._write_state",
+                "gambitbench.core.checkpoint.CheckpointRun._write_state",
                 side_effect=OSError("initial state failed"),
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(OSError, "initial state failed"):
                     run_family_experiment(config)
@@ -293,7 +293,7 @@ class ZebraResumeTests(unittest.TestCase):
             resumed_agent = DirectAgent()
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=resumed_agent,
             ):
                 _, summary = run_family_experiment(config)
@@ -318,7 +318,7 @@ class ZebraResumeTests(unittest.TestCase):
                 output_dir,
                 lock_name=_zebra_sidecar_lock_name(run_name),
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaises(RunLockedError):
                     run_family_experiment(config)
@@ -337,7 +337,7 @@ class ZebraResumeTests(unittest.TestCase):
             (run_dir / "mystery.txt").write_text("unknown", encoding="utf-8")
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(ValueError, "unexpected file"):
                     run_family_experiment(config)
@@ -351,7 +351,7 @@ class ZebraResumeTests(unittest.TestCase):
             config = experiment_config(root, tasks_path, run_name="../escape")
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(ValueError, "single directory name"):
                     run_family_experiment(config)
@@ -377,10 +377,10 @@ class ZebraResumeTests(unittest.TestCase):
                 return original_write_snapshot(self_run, *args, **kwargs)
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=DirectAgent(),
             ), patch(
-                "minibench.core.checkpoint.CheckpointRun._write_snapshot",
+                "gambitbench.core.checkpoint.CheckpointRun._write_snapshot",
                 autospec=True,
                 side_effect=fail_first_result_snapshot,
             ):
@@ -397,7 +397,7 @@ class ZebraResumeTests(unittest.TestCase):
 
             resumed_agent = DirectAgent()
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=resumed_agent,
             ):
                 run_family_experiment(config)
@@ -405,7 +405,7 @@ class ZebraResumeTests(unittest.TestCase):
             self.assertEqual(resumed_agent.task_ids, ["retry-task"])
 
     def test_predictions_remain_authoritative_if_derived_summary_write_fails(self):
-        from minibench.core.checkpoint import atomic_write_json
+        from gambitbench.core.checkpoint import atomic_write_json
 
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -423,10 +423,10 @@ class ZebraResumeTests(unittest.TestCase):
                 return atomic_write_json(path, value, *args, **kwargs)
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=DirectAgent(),
             ), patch(
-                "minibench.core.checkpoint.atomic_write_json",
+                "gambitbench.core.checkpoint.atomic_write_json",
                 side_effect=fail_second_derived_write,
             ):
                 with self.assertRaisesRegex(RuntimeError, "1/1 results"):
@@ -444,7 +444,7 @@ class ZebraResumeTests(unittest.TestCase):
             )
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 _, summary = run_family_experiment(config)
                 make_agent.assert_not_called()
@@ -462,7 +462,7 @@ class ZebraResumeTests(unittest.TestCase):
             first_agent = DirectAgent(fail_after=2)
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=first_agent,
             ):
                 with self.assertRaisesRegex(RuntimeError, "2/3 results"):
@@ -491,7 +491,7 @@ class ZebraResumeTests(unittest.TestCase):
             second_agent = DirectAgent()
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=second_agent,
             ):
                 resumed_dir, summary = run_family_experiment(config)
@@ -520,7 +520,7 @@ class ZebraResumeTests(unittest.TestCase):
             self.assertEqual((run_dir / "manifest.json").read_bytes(), manifest_before)
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(ValueError, "already completed"):
                     run_family_experiment(config)
@@ -557,7 +557,7 @@ class ZebraResumeTests(unittest.TestCase):
             first_agent = HistoryAgent(fail_on_call=3)
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=first_agent,
             ):
                 with self.assertRaisesRegex(RuntimeError, "1/2 results"):
@@ -576,7 +576,7 @@ class ZebraResumeTests(unittest.TestCase):
 
             resumed_agent = HistoryAgent()
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=resumed_agent,
             ):
                 run_family_experiment(config)
@@ -601,7 +601,7 @@ class ZebraResumeTests(unittest.TestCase):
             config = experiment_config(root, tasks_path, run_name="mismatch")
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=DirectAgent(fail_after=1),
             ):
                 with self.assertRaises(RuntimeError):
@@ -617,7 +617,7 @@ class ZebraResumeTests(unittest.TestCase):
                 "provider": {**config["provider"], "temperature": 0.5},
             }
             with patch(
-                "minibench.experiments.runner.make_agent_from_config"
+                "gambitbench.experiments.runner.make_agent_from_config"
             ) as make_agent:
                 with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
                     run_family_experiment(changed)
@@ -639,7 +639,7 @@ class ZebraResumeTests(unittest.TestCase):
             config = experiment_config(root, tasks_path, run_name="interrupt")
 
             with patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=DirectAgent(interrupt=True),
             ):
                 with self.assertRaises(KeyboardInterrupt):

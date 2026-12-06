@@ -3,12 +3,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from minibench.datasets.zebra.dataset import (
+from gambitbench.datasets.zebra.dataset import (
     difficulty_for_size,
     load_zebra_tasks,
     zebra_task_from_dict,
 )
-from minibench.datasets.zebra.evaluation import (
+from gambitbench.datasets.zebra.evaluation import (
     evaluate_zebra_tasks,
     extract_last_complete_json,
     plan_zebra_work_items,
@@ -17,8 +17,8 @@ from minibench.datasets.zebra.evaluation import (
     zebra_result_key,
     zebra_work_key,
 )
-from minibench.datasets.zebra.prompting import build_zebra_prompt
-from minibench.datasets.zebra.state_validation import initial_candidate_state
+from gambitbench.datasets.zebra.prompting import build_zebra_prompt
+from gambitbench.datasets.zebra.state_validation import initial_candidate_state
 
 
 def task_record(**overrides):

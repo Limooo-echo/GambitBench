@@ -8,25 +8,25 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.datasets.xiangqi.history import (
+from gambitbench.datasets.xiangqi.history import (
     HistoryResult,
     _extract_history_uci,
     _full_state_prompt,
     _history_turn_message,
     summarize_history,
 )
-from minibench.datasets.xiangqi.mate_in_one import (
+from gambitbench.datasets.xiangqi.mate_in_one import (
     _build_mate_in_one_prompt,
     _extract_mate_in_one_uci,
     d3_position_features,
 )
-from minibench.datasets.xiangqi.presentation import build_gallery, inspect_record
-from minibench.datasets.xiangqi.rule_variants import (
+from gambitbench.datasets.xiangqi.presentation import build_gallery, inspect_record
+from gambitbench.datasets.xiangqi.rule_variants import (
     _extract_uci as _extract_c2_uci,
     build_rule_variant_prompt,
     evaluate_rule_variant_task,
 )
-from minibench.datasets.xiangqi.schema import (
+from gambitbench.datasets.xiangqi.schema import (
     FAMILY_PATHS,
     RULESETS,
     XIANGQI_FAMILIES,
@@ -36,12 +36,12 @@ from minibench.datasets.xiangqi.schema import (
     runtime_dict,
     sample_records,
 )
-from minibench.datasets.xiangqi.text_encoding import board_state_text
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.factory.config import compose_experiment_config
-from minibench.experiments.registry import get_task_family_spec
-from minibench.experiments.runner import run_family_experiment
+from gambitbench.datasets.xiangqi.text_encoding import board_state_text
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.rules import Rule
+from gambitbench.factory.config import compose_experiment_config
+from gambitbench.experiments.registry import get_task_family_spec
+from gambitbench.experiments.runner import run_family_experiment
 
 
 TASK_PRESETS = {
@@ -99,7 +99,7 @@ class XiangqiV2DataTests(unittest.TestCase):
             FAMILY_PATHS["xiangqi-mate-in-one"]
         )[0]
         board, _ = fen_to_board(record["fen"])
-        from minibench.datasets.xiangqi.variants.board import VariantBoard
+        from gambitbench.datasets.xiangqi.variants.board import VariantBoard
         prompt = _build_mate_in_one_prompt(task, VariantBoard(board, []))
         self.assertIn('"move": "<uci_move>"', prompt)
         self.assertIn("    a b c d e f g h i", prompt)
@@ -163,7 +163,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         scenario_ids = {record["scenario_id"] for record in records}
         self.assertEqual(len(scenario_ids), 70)
 
-    @patch("minibench.datasets.xiangqi.rule_variants.score_moves", return_value=[])
+    @patch("gambitbench.datasets.xiangqi.rule_variants.score_moves", return_value=[])
     def test_rule_variant_candidates_include_standard_only_moves(self, _score_moves):
         record = task = standard_only_uci = None
         for candidate in self.by_family["xiangqi-rule-variants"]:
@@ -218,7 +218,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         self.assertIn("9 | . . . k", text)
 
     def test_history_has_no_full_state_cp_advantage_prompt(self):
-        source = Path("src/minibench/datasets/xiangqi/history.py").read_text(
+        source = Path("src/gambitbench/datasets/xiangqi/history.py").read_text(
             encoding="utf-8"
         )
         self.assertNotIn("WINNING STATUS", source)
@@ -318,7 +318,7 @@ class XiangqiV2DataTests(unittest.TestCase):
                 with patch.object(adapter, "evaluate", side_effect=fake_evaluate), \
                      patch.object(adapter, "summarize", return_value={"total": 1}), \
                      patch.object(adapter, "format_summary_text", return_value="smoke\n"), \
-                     patch("minibench.experiments.runner.get_task", return_value=adapter):
+                     patch("gambitbench.experiments.runner.get_task", return_value=adapter):
                     run_dir, summary = run_family_experiment(config)
                 self.assertEqual(summary["total"], 1)
                 self.assertTrue((run_dir / "resolved_config.yaml").is_file())

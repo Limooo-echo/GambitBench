@@ -1,5 +1,5 @@
 version: 1
-suite_id: minibench-four-dim-xiangqi-reasoning-v2
+suite_id: gambitbench-four-dim-xiangqi-reasoning-v2
 profiles:
 - id: example-model
   model:

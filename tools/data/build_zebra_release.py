@@ -16,8 +16,8 @@ from import_zebra_tasks import (CLUE_BANDS, DIFFICULTIES, _balanced_targets,
     convert_official_records, difficulty_targets, frozen_clue_bands)
 from derive_zebra_variants import (COUNTERFACTUAL_PATTERNS, derive_codebook_record, derive_history_record,
     _base_variant, _counterfactual_context, _variant_tags, load_jsonl, write_jsonl)
-from minibench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
-from minibench.datasets.zebra.validation import (applicable_operators,
+from gambitbench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
+from gambitbench.datasets.zebra.validation import (applicable_operators,
     parse_puzzle, solve_unique, verify_record)
 
 SOURCE_SHA256 = "545cd5cce9c54575c7f74769b8f1250b8bb94f5745519c83b99b8db01f95924d"
@@ -121,7 +121,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         if any(row[key] != source[key] for key in ("size", "puzzle", "solution")):
             raise ValueError(f"legacy record differs from source: {row['id']}")
     old_by_id = {r["id"]: r for r in old}
-    validation_path = Path(__file__).resolve().parents[2] / "src/minibench/datasets/zebra/validation.py"
+    validation_path = Path(__file__).resolve().parents[2] / "src/gambitbench/datasets/zebra/validation.py"
     cache_identity = {"source_sha256": SOURCE_SHA256, "validator_sha256": digest(validation_path),
                       "timeout_ms": args.timeout_ms}
     cache_path = stage / "pool_proofs.json"

@@ -6,10 +6,10 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from minibench.core.checkpoint import sha256_file
-from minibench.experiments.runner import run_family_experiment
-from minibench.tasks import get_task
-from minibench.tasks.xiangqi import XiangqiHistoryTask, XiangqiMultimodalTask
+from gambitbench.core.checkpoint import sha256_file
+from gambitbench.experiments.runner import run_family_experiment
+from gambitbench.tasks import get_task
+from gambitbench.tasks.xiangqi import XiangqiHistoryTask, XiangqiMultimodalTask
 
 
 @dataclass
@@ -66,8 +66,8 @@ class XiangqiFactoryCheckpointTests(unittest.TestCase):
              patch.object(adapter, "evaluate", side_effect=evaluator), \
              patch.object(adapter, "summarize", side_effect=lambda results, **kw: {"total": len(results)}), \
              patch.object(adapter, "format_summary_text", return_value="finished\n"), \
-             patch("minibench.experiments.runner.get_task", return_value=adapter), \
-             patch("minibench.experiments.runner.make_agent_from_config", side_effect=create_agent):
+             patch("gambitbench.experiments.runner.get_task", return_value=adapter), \
+             patch("gambitbench.experiments.runner.make_agent_from_config", side_effect=create_agent):
             return run_family_experiment(cfg)
 
     def test_interruption_preserves_completed_mode_and_frozen_inputs(self):
@@ -126,10 +126,10 @@ class XiangqiFactoryCheckpointTests(unittest.TestCase):
     def test_callback_is_forwarded_to_each_xiangqi_adapter(self):
         callback = Mock()
         targets = {
-            "xiangqi-mate-in-one": "minibench.datasets.xiangqi.mate_in_one.evaluate_mate_in_one_tasks",
-            "xiangqi-history": "minibench.datasets.xiangqi.history.evaluate_history_tasks",
-            "xiangqi-rule-variants": "minibench.datasets.xiangqi.rule_variants.evaluate_rule_variant_tasks",
-            "xiangqi-multimodal": "minibench.datasets.xiangqi.multimodal.evaluate_xiangqi_multimodal_tasks",
+            "xiangqi-mate-in-one": "gambitbench.datasets.xiangqi.mate_in_one.evaluate_mate_in_one_tasks",
+            "xiangqi-history": "gambitbench.datasets.xiangqi.history.evaluate_history_tasks",
+            "xiangqi-rule-variants": "gambitbench.datasets.xiangqi.rule_variants.evaluate_rule_variant_tasks",
+            "xiangqi-multimodal": "gambitbench.datasets.xiangqi.multimodal.evaluate_xiangqi_multimodal_tasks",
         }
         for family, target in targets.items():
             with self.subTest(family=family), patch(target, return_value=[]) as mocked:
@@ -146,7 +146,7 @@ class XiangqiFactoryCheckpointTests(unittest.TestCase):
         def load_records(path, **kwargs):
             return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()]
 
-        with patch("minibench.datasets.xiangqi.schema.load_records", load_records):
+        with patch("gambitbench.datasets.xiangqi.schema.load_records", load_records):
             chosen = adapter.select_tasks(self.tasks, config, {}, self.data)
             self.assertEqual(chosen, [self.tasks[1]])
             for extra in ({"sampling": {"enabled": True}}, {"limit": 1}, {"task_ids": ["task-2"]}):

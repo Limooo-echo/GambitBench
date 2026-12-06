@@ -2,7 +2,7 @@ from copy import deepcopy
 import json
 import unittest
 
-from minibench.agents import (
+from gambitbench.agents import (
     BestOfNAgent,
     CoTAgent,
     CriticRefineAgent,
@@ -12,9 +12,9 @@ from minibench.agents import (
     SelfConsistencyAgent,
     TreeOfThoughtAgent,
 )
-from minibench.core.agent import ReasoningConfig
-from minibench.core.multimodal import ImageAttachment
-from minibench.core.runtime import StrictJSONObjectError
+from gambitbench.core.agent import ReasoningConfig
+from gambitbench.core.multimodal import ImageAttachment
+from gambitbench.core.runtime import StrictJSONObjectError
 
 
 class FakeClient:

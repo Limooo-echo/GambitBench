@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.datasets.mahjong.api import (
+from gambitbench.datasets.mahjong.api import (
     calculate_shanten,
     live_wait_counts,
     max_ukeire_discards,
@@ -15,9 +15,9 @@ from minibench.datasets.mahjong.api import (
     waits_by_discard,
     winning_tiles,
 )
-from minibench.cli import build_parser
-from minibench.datasets.mahjong.dataset import load_mahjong_tasks, mahjong_task_from_dict
-from minibench.datasets.mahjong.evaluation import (
+from gambitbench.cli import build_parser
+from gambitbench.datasets.mahjong.dataset import load_mahjong_tasks, mahjong_task_from_dict
+from gambitbench.datasets.mahjong.evaluation import (
     evaluate_mahjong_tasks,
     expected_answer,
     extract_mahjong_answer,
@@ -25,8 +25,8 @@ from minibench.datasets.mahjong.evaluation import (
     validate_mahjong_answer,
     write_mahjong_run,
 )
-from minibench.datasets.mahjong.generation import generate_mahjong_static_tasks
-from minibench.datasets.mahjong.prompting import (
+from gambitbench.datasets.mahjong.generation import generate_mahjong_static_tasks
+from gambitbench.datasets.mahjong.prompting import (
     MAHJONG_SYSTEM_PROMPT,
     build_mahjong_prompt,
 )
@@ -399,13 +399,13 @@ class MahjongTests(unittest.TestCase):
                 ]
             )
             with patch(
-                "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
+                "gambitbench.datasets.mahjong.dataset.load_mahjong_tasks",
                 return_value=[
                     replace(wait_task(), id="mj-timeout-1"),
                     replace(wait_task(), id="mj-timeout-2"),
                 ],
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=TimeoutOnSecondMahjongCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):

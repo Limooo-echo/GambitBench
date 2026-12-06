@@ -4,10 +4,10 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from minibench.cli import build_parser
-from minibench.core import checkpoint
-from minibench.experiments.registry import TASK_FAMILIES, get_task_family_spec, list_task_families
-from minibench.factory.config import compose_experiment_config, list_config_presets
+from gambitbench.cli import build_parser
+from gambitbench.core import checkpoint
+from gambitbench.experiments.registry import TASK_FAMILIES, get_task_family_spec, list_task_families
+from gambitbench.factory.config import compose_experiment_config, list_config_presets
 
 
 class ProjectLayoutTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class ProjectLayoutTests(unittest.TestCase):
         for command, (arguments, owner) in cases.items():
             with self.subTest(command=command):
                 args = parser.parse_args([command, *arguments])
-                self.assertEqual(args.func.__module__, f"minibench.commands.{owner}")
+                self.assertEqual(args.func.__module__, f"gambitbench.commands.{owner}")
 
     def test_all_shipped_task_presets_compose_with_current_agents(self):
         presets = list_config_presets("tasks")
@@ -63,9 +63,9 @@ class ProjectLayoutTests(unittest.TestCase):
 
     def test_old_orchestration_modules_are_removed(self):
         for obsolete in (
-            "minibench.factory.experiments",
-            "minibench.experiments.dispatch",
-            "minibench.core.one_stroke_checkpoint",
+            "gambitbench.factory.experiments",
+            "gambitbench.experiments.dispatch",
+            "gambitbench.core.one_stroke_checkpoint",
         ):
             with self.subTest(module=obsolete):
                 self.assertIsNone(find_spec(obsolete))

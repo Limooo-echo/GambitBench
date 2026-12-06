@@ -13,13 +13,13 @@ class VisualizationHelperTests(unittest.TestCase):
     def test_importing_helpers_does_not_change_global_plot_parameters(self):
         before = dict(plt.rcParams)
         for name in ("plot_results", "mahjong_vis", "onestroke_vis"):
-            module = importlib.import_module(f"minibench.visualization.{name}")
+            module = importlib.import_module(f"gambitbench.visualization.{name}")
             importlib.reload(module)
         self.assertEqual(dict(plt.rcParams), before)
 
     def test_accuracy_plot_accepts_current_agents_and_closes_figure(self):
-        from minibench.visualization.plot_results import AGENT_DISPLAY_NAMES, plot_accuracy_comparison
-        from minibench.factory.agents import AGENT_NAMES
+        from gambitbench.visualization.plot_results import AGENT_DISPLAY_NAMES, plot_accuracy_comparison
+        from gambitbench.factory.agents import AGENT_NAMES
 
         self.assertTrue(set(AGENT_NAMES).issubset(AGENT_DISPLAY_NAMES))
         self.assertNotIn("openai-compatible", AGENT_DISPLAY_NAMES)
@@ -42,9 +42,9 @@ class VisualizationHelperTests(unittest.TestCase):
             self.assertEqual(dict(plt.rcParams), before)
 
     def test_task_plots_keep_settings_and_accept_filename_only_outputs(self):
-        from minibench.visualization.mahjong_vis import draw_mahjong_hand
-        from minibench.visualization.onestroke_vis import draw_one_stroke_task
-        from minibench.visualization.plot_results import plot_task_results
+        from gambitbench.visualization.mahjong_vis import draw_mahjong_hand
+        from gambitbench.visualization.onestroke_vis import draw_one_stroke_task
+        from gambitbench.visualization.plot_results import plot_task_results
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

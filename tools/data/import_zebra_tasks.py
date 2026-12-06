@@ -7,7 +7,7 @@ import random
 import re
 from typing import Any, Callable, Iterable
 
-from minibench.datasets.zebra.dataset import ZEROEVAL_SIZE_GROUPS, difficulty_for_size
+from gambitbench.datasets.zebra.dataset import ZEROEVAL_SIZE_GROUPS, difficulty_for_size
 
 
 PUBLIC_DATASET = "WildEval/ZebraLogic"
@@ -289,7 +289,7 @@ def write_records(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Import scoreable ZebraLogicBench grid tasks into MiniBench JSONL."
+        description="Import scoreable ZebraLogicBench grid tasks into GambitBench JSONL."
     )
     parser.add_argument("--output", type=Path, default=None)
     selection = parser.add_mutually_exclusive_group()

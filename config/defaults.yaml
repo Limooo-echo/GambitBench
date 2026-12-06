@@ -1,4 +1,4 @@
-# Global defaults shared across all composed MiniBench experiments.
+# Global defaults shared across all composed GambitBench experiments.
 run:
   output_dir: runs
   run_name: null

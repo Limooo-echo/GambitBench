@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 374" width="1200" height="374" role="img" aria-label="GambitBench unified four-stage architecture pipeline">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#F3EFE8"/>
+    </linearGradient>
+    <pattern id="archDots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94A3B8" opacity="0.28"/>
+    </pattern>
+    <clipPath id="archClip">
+      <rect x="0" y="0" width="1200" height="374" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    @keyframes dashMove {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .flow-line { stroke-dasharray: 5 5; animation: dashMove 1.4s linear infinite; }
+  </style>
+
+  <g clip-path="url(#archClip)">
+    <rect x="0" y="0" width="1200" height="374" fill="url(#archBg)"/>
+    <rect x="0" y="0" width="1200" height="374" fill="url(#archDots)"/>
+
+    
+    <g transform="translate(28, 28)">
+      <rect x="0" y="0" width="248" height="280" rx="14" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="0" y="0" width="248" height="4" rx="2" fill="#2563EB" opacity="0.9"/>
+      <text class="mono" x="16" y="28" font-size="10.5" font-weight="700" fill="#2563EB" letter-spacing="1.1">01 · LAYERED CONFIG</text>
+      <line x1="16" y1="39" x2="232" y2="39" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="14" y="52" width="220" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="68" r="3" fill="#2563EB"/>
+      <text class="mono" x="36" y="72" font-size="11.5" font-weight="700" fill="#0F172A">defaults.yaml</text>
+      <text class="sans" x="26" y="88" font-size="10.5" fill="#475569">Global runtime &amp; retry defaults</text>
+      <rect x="14" y="106" width="220" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="122" r="3" fill="#2563EB"/>
+      <text class="mono" x="36" y="126" font-size="11.5" font-weight="700" fill="#0F172A">providers/*.yaml</text>
+      <text class="sans" x="26" y="142" font-size="10.5" fill="#475569">LLM API + supports_vision flag</text>
+      <rect x="14" y="160" width="220" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="176" r="3" fill="#2563EB"/>
+      <text class="mono" x="36" y="180" font-size="11.5" font-weight="700" fill="#0F172A">agents/*.yaml</text>
+      <text class="sans" x="26" y="196" font-size="10.5" fill="#475569">9 orthogonal reasoning archs</text>
+      <rect x="14" y="214" width="220" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="230" r="3" fill="#2563EB"/>
+      <text class="mono" x="36" y="234" font-size="11.5" font-weight="700" fill="#0F172A">tasks/*.yaml</text>
+      <text class="sans" x="26" y="250" font-size="10.5" fill="#475569">14 canonical D / R / H / V tracks</text>    </g>
+    <g transform="translate(324, 28)">
+      <rect x="0" y="0" width="256" height="280" rx="14" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="0" y="0" width="256" height="4" rx="2" fill="#D97706" opacity="0.9"/>
+      <text class="mono" x="16" y="28" font-size="10.5" font-weight="700" fill="#D97706" letter-spacing="1.1">02 · UNIFIED CORE</text>
+      <line x1="16" y1="39" x2="240" y2="39" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="14" y="52" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="68" r="3" fill="#D97706"/>
+      <text class="mono" x="36" y="72" font-size="11.5" font-weight="700" fill="#0F172A">Config Composer</text>
+      <text class="sans" x="26" y="88" font-size="10.5" fill="#475569">Strict validation &amp; CLI overrides</text>
+      <rect x="14" y="106" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="122" r="3" fill="#D97706"/>
+      <text class="mono" x="36" y="126" font-size="11.5" font-weight="700" fill="#0F172A">TaskRegistry</text>
+      <text class="sans" x="26" y="142" font-size="10.5" fill="#475569">@register_task plugin discovery</text>
+      <rect x="14" y="160" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="176" r="3" fill="#D97706"/>
+      <text class="mono" x="36" y="180" font-size="11.5" font-weight="700" fill="#0F172A">Capability Guard</text>
+      <text class="sans" x="26" y="196" font-size="10.5" fill="#475569">Fail-fast vision &amp; history checks</text>
+      <rect x="14" y="214" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="230" r="3" fill="#D97706"/>
+      <text class="mono" x="36" y="234" font-size="11.5" font-weight="700" fill="#0F172A">CheckpointRun</text>
+      <text class="sans" x="26" y="250" font-size="10.5" fill="#475569">Atomic JSONL + SHA-256 lock</text>    </g>
+    <g transform="translate(628, 28)">
+      <rect x="0" y="0" width="256" height="280" rx="14" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="0" y="0" width="256" height="4" rx="2" fill="#059669" opacity="0.9"/>
+      <text class="mono" x="16" y="28" font-size="10.5" font-weight="700" fill="#059669" letter-spacing="1.1">03 · RUNTIME &amp; ORACLES</text>
+      <line x1="16" y1="39" x2="240" y2="39" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="14" y="52" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="68" r="3" fill="#059669"/>
+      <text class="mono" x="36" y="72" font-size="11.5" font-weight="700" fill="#0F172A">Agent Runtime V2</text>
+      <text class="sans" x="26" y="88" font-size="10.5" fill="#475569">Model-agnostic reasoning loop</text>
+      <rect x="14" y="106" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="122" r="3" fill="#059669"/>
+      <text class="mono" x="36" y="126" font-size="11.5" font-weight="700" fill="#0F172A">Z3 &amp; NetworkX</text>
+      <text class="sans" x="26" y="142" font-size="10.5" fill="#475569">Zebra CSP &amp; Euler graph proofs</text>
+      <rect x="14" y="160" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="176" r="3" fill="#059669"/>
+      <text class="mono" x="36" y="180" font-size="11.5" font-weight="700" fill="#0F172A">cchess &amp; Pikafish</text>
+      <text class="sans" x="26" y="196" font-size="10.5" fill="#475569">Xiangqi minimax &amp; engine oracle</text>
+      <rect x="14" y="214" width="228" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="230" r="3" fill="#059669"/>
+      <text class="mono" x="36" y="234" font-size="11.5" font-weight="700" fill="#0F172A">Mahjong Wall Solver</text>
+      <text class="sans" x="26" y="250" font-size="10.5" fill="#475569">Exact shanten &amp; win trajectories</text>    </g>
+    <g transform="translate(932, 28)">
+      <rect x="0" y="0" width="240" height="280" rx="14" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="0" y="0" width="240" height="4" rx="2" fill="#7C3AED" opacity="0.9"/>
+      <text class="mono" x="16" y="28" font-size="10.5" font-weight="700" fill="#7C3AED" letter-spacing="1.1">04 · OFFLINE SCORING</text>
+      <line x1="16" y1="39" x2="224" y2="39" stroke="#E5E0D6" stroke-width="1"/>
+      <rect x="14" y="52" width="212" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="68" r="3" fill="#7C3AED"/>
+      <text class="mono" x="36" y="72" font-size="11.5" font-weight="700" fill="#0F172A">Uniform Artifacts</text>
+      <text class="sans" x="26" y="88" font-size="10.5" fill="#475569">manifest + predictions + state</text>
+      <rect x="14" y="106" width="212" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="122" r="3" fill="#7C3AED"/>
+      <text class="mono" x="36" y="126" font-size="11.5" font-weight="700" fill="#0F172A">score-suite v2.1</text>
+      <text class="sans" x="26" y="142" font-size="10.5" fill="#475569">Zero API calls · zero LLM judges</text>
+      <rect x="14" y="160" width="212" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="176" r="3" fill="#7C3AED"/>
+      <text class="mono" x="36" y="180" font-size="11.5" font-weight="700" fill="#0F172A">4D Profiles</text>
+      <text class="sans" x="26" y="196" font-size="10.5" fill="#475569">Equal-weight D / R / H / V scores</text>
+      <rect x="14" y="214" width="212" height="44" rx="8" fill="#F8F6F1" stroke="#E2DCD1" stroke-width="1"/>
+      <circle cx="26" cy="230" r="3" fill="#7C3AED"/>
+      <text class="mono" x="36" y="234" font-size="11.5" font-weight="700" fill="#0F172A">Statistical Rigor</text>
+      <text class="sans" x="26" y="250" font-size="10.5" fill="#475569">95% cluster CIs &amp; &#xB1;20% audit</text>    </g>
+    <g><line x1="279" y1="122" x2="315" y2="122" stroke="#2563EB" stroke-width="1.8" class="flow-line"/><polygon points="315,118 322,122 315,126" fill="#2563EB"/><line x1="279" y1="176" x2="315" y2="176" stroke="#2563EB" stroke-width="1.8" class="flow-line"/><polygon points="315,172 322,176 315,180" fill="#2563EB"/><line x1="279" y1="230" x2="315" y2="230" stroke="#2563EB" stroke-width="1.8" class="flow-line"/><polygon points="315,226 322,230 315,234" fill="#2563EB"/><line x1="583" y1="122" x2="619" y2="122" stroke="#D97706" stroke-width="1.8" class="flow-line"/><polygon points="619,118 626,122 619,126" fill="#D97706"/><line x1="583" y1="176" x2="619" y2="176" stroke="#D97706" stroke-width="1.8" class="flow-line"/><polygon points="619,172 626,176 619,180" fill="#D97706"/><line x1="583" y1="230" x2="619" y2="230" stroke="#D97706" stroke-width="1.8" class="flow-line"/><polygon points="619,226 626,230 619,234" fill="#D97706"/><line x1="887" y1="122" x2="923" y2="122" stroke="#059669" stroke-width="1.8" class="flow-line"/><polygon points="923,118 930,122 923,126" fill="#059669"/><line x1="887" y1="176" x2="923" y2="176" stroke="#059669" stroke-width="1.8" class="flow-line"/><polygon points="923,172 930,176 923,180" fill="#059669"/><line x1="887" y1="230" x2="923" y2="230" stroke="#059669" stroke-width="1.8" class="flow-line"/><polygon points="923,226 930,230 923,234" fill="#059669"/></g>
+
+    <!-- Bottom architectural invariant strip -->
+    <rect x="28" y="324" width="1144" height="32" rx="9" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+    <text class="mono" x="600" y="344" text-anchor="middle" font-size="11.5" fill="#475569">
+      <tspan fill="#059669" font-weight="700">✓ ZERO TASK-NAME BRANCHING</tspan>
+      <tspan>   ·   Declarative capabilities (direct / rules / history / multimodal)   ·   Add a new domain in 1 plugin file</tspan>
+    </text>
+  </g>
+
+  <rect x="0.5" y="0.5" width="1199" height="373" rx="17.5" fill="none" stroke="#E2DDD3" stroke-width="1"/>
+</svg>

@@ -26,7 +26,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          from minibench.datasets.xiangqi.validation import calibrate_cchess
+          from gambitbench.datasets.xiangqi.validation import calibrate_cchess
 
           report = calibrate_cchess()
           print(json.dumps(report, sort_keys=True))

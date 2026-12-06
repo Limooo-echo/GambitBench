@@ -17,10 +17,10 @@ import threading
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.core.checkpoint import atomic_write_json, atomic_write_jsonl, fingerprint_payload, sha256_file
-from minibench.datasets.xiangqi.engines.pikafish import PikafishEngine, pikafish_fingerprint, resolve_pikafish_executable
-from minibench.datasets.xiangqi.schema import board_to_fen, fen_to_board, validate_record
-from minibench.datasets.xiangqi.validation import VALIDATION_VERSION, calibrate_cchess, validate_position, validate_pv
+from gambitbench.core.checkpoint import atomic_write_json, atomic_write_jsonl, fingerprint_payload, sha256_file
+from gambitbench.datasets.xiangqi.engines.pikafish import PikafishEngine, pikafish_fingerprint, resolve_pikafish_executable
+from gambitbench.datasets.xiangqi.schema import board_to_fen, fen_to_board, validate_record
+from gambitbench.datasets.xiangqi.validation import VALIDATION_VERSION, calibrate_cchess, validate_position, validate_pv
 
 SOURCE_REPOSITORY = "https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset"
 SOURCE_REVISION = "368a47a947773dd8692c026e286dd19b6277b993"
@@ -317,9 +317,9 @@ def main() -> int:
         preflight.ready()
     configuration = {"generator": GENERATOR_VERSION, "depths": [args.depth_a, args.depth_b],
         "validation_version": VALIDATION_VERSION, "engine": engine_fingerprint,
-        "validator_sha256": sha256_file(ROOT / "src/minibench/datasets/xiangqi/validation.py"),
-        "reference_sha256": sha256_file(ROOT / "src/minibench/datasets/xiangqi/reference.py"),
-        "board_sha256": sha256_file(ROOT / "src/minibench/datasets/xiangqi/variants/board.py")}
+        "validator_sha256": sha256_file(ROOT / "src/gambitbench/datasets/xiangqi/validation.py"),
+        "reference_sha256": sha256_file(ROOT / "src/gambitbench/datasets/xiangqi/reference.py"),
+        "board_sha256": sha256_file(ROOT / "src/gambitbench/datasets/xiangqi/variants/board.py")}
     config_hash = fingerprint_payload(configuration)
     checkpoint = args.checkpoint or args.report.with_suffix(".checkpoint.jsonl")
     checkpoint.parent.mkdir(parents=True, exist_ok=True)

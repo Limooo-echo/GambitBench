@@ -1,4 +1,4 @@
-"""Tests for MiniBench's unified declarative architecture, layered configs, and CLI."""
+"""Tests for GambitBench's unified declarative architecture, layered configs, and CLI."""
 from __future__ import annotations
 
 from contextlib import redirect_stderr
@@ -12,17 +12,17 @@ from unittest.mock import patch
 
 import yaml
 
-from minibench.cli import build_parser
-from minibench.core.agent import Agent
-from minibench.core.task import BenchmarkTask, WorkKey
-from minibench.evaluate import run_experiment
-from minibench.factory.config import (
+from gambitbench.cli import build_parser
+from gambitbench.core.agent import Agent
+from gambitbench.core.task import BenchmarkTask, WorkKey
+from gambitbench.evaluate import run_experiment
+from gambitbench.factory.config import (
     compose_experiment_config,
     list_config_presets,
     load_experiment_config,
     parse_eval_override,
 )
-from minibench.tasks import get_task, list_task_families, register_task, unregister_task
+from gambitbench.tasks import get_task, list_task_families, register_task, unregister_task
 
 
 @dataclass(frozen=True)
@@ -188,7 +188,7 @@ class UnifiedArchitectureTests(unittest.TestCase):
                 limit=1,
                 output_dir=tmpdir,
             )
-            with patch("minibench.experiments.runner.make_agent_from_config") as make_agent:
+            with patch("gambitbench.experiments.runner.make_agent_from_config") as make_agent:
                 with self.assertRaisesRegex(ValueError, "requires vision input"):
                     run_experiment(cfg)
                 make_agent.assert_not_called()

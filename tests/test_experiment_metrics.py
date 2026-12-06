@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from minibench.core.metrics import summarize_metrics, summarize_observations
+from gambitbench.core.metrics import summarize_metrics, summarize_observations
 
 
 class ExperimentMetricsTests(unittest.TestCase):

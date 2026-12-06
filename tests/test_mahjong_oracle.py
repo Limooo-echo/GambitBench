@@ -4,13 +4,13 @@ import json
 import random
 import unittest
 
-from minibench.datasets.mahjong_rule_variants.rules import (
+from gambitbench.datasets.mahjong_rule_variants.rules import (
     RULE_CHANNELS, STANDARD_RULES, CYCLIC_ONE_TILE_SUBSTITUTION,
     is_rule_variant_winning_hand,
 )
-from minibench.datasets.mahjong_solo.dataset import mahjong_solo_task_from_dict
-from minibench.datasets.mahjong_solo.oracle import optimal_actions, score_episode
-from minibench.scoring.adapters import score_record
+from gambitbench.datasets.mahjong_solo.dataset import mahjong_solo_task_from_dict
+from gambitbench.datasets.mahjong_solo.oracle import optimal_actions, score_episode
+from gambitbench.scoring.adapters import score_record
 
 
 HAND = "1m 1m 1m 2m 3m 4m 2p 3p 4p 2s 3s 4s E".split()

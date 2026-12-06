@@ -71,7 +71,7 @@ export PIKAFISH_PATH="$PWD/tmp/resources/pikafish/Pikafish-Windows-x86-64-univer
 .venv-wsl/bin/python -m unittest discover -s tests
 .venv-wsl/bin/python tools/data/validate_xiangqi_data.py --workers 6 --output data/xiangqi/independent_validation.json
 .venv-wsl/bin/python tools/data/audit_xiangqi_release.py --technical --output data/xiangqi/release_audit.json
-.venv-wsl/bin/python -m minibench.cli run --task xiangqi_direct --smoke --dry-run
+.venv-wsl/bin/python -m gambitbench.cli run --task xiangqi_direct --smoke --dry-run
 .venv-wsl/bin/python tools/data/accept_xiangqi_protocol.py --output-dir output/acceptance/my-new-check --pikafish-path "$PIKAFISH_PATH"
 ```
 

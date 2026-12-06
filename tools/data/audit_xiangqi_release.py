@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
-from minibench.datasets.xiangqi.provenance import audit_xiangqi_release
+from gambitbench.datasets.xiangqi.provenance import audit_xiangqi_release
 
 parser = argparse.ArgumentParser(description="Audit Xiangqi release provenance and exact FEN reuse.")
 parser.add_argument("--manifest", type=Path, default=Path("data/xiangqi/provenance.json"))

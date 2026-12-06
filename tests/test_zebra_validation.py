@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import unittest
 
-from minibench.datasets.zebra.validation import (Clause, ParsedPuzzle, ValidationError,
+from gambitbench.datasets.zebra.validation import (Clause, ParsedPuzzle, ValidationError,
     applicable_operators, counterfactual_context, evaluate_clause, parse_puzzle,
     solve_unique, verify_record)
 

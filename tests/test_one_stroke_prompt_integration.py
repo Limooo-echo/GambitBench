@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import unittest
 
-from minibench.core.multimodal import ImageAttachment
-from minibench.agents.passthrough import PassthroughAgent
-from minibench.datasets.one_stroke.dataset import load_one_stroke_tasks
-from minibench.datasets.one_stroke.prompting import (
+from gambitbench.core.multimodal import ImageAttachment
+from gambitbench.agents.passthrough import PassthroughAgent
+from gambitbench.datasets.one_stroke.dataset import load_one_stroke_tasks
+from gambitbench.datasets.one_stroke.prompting import (
     ONE_STROKE_SYSTEM_PROMPT,
     build_one_stroke_prompt,
     history_system_prompt,
 )
-from minibench.factory.agents import make_agent_from_config
+from gambitbench.factory.agents import make_agent_from_config
 
 
 class OneStrokePromptIntegrationTests(unittest.TestCase):

@@ -1,15 +1,15 @@
 import hashlib
 import unittest
 
-from minibench.agents.cot import CoTAgent
-from minibench.agents.direct import DirectAgent
-from minibench.core.agent import CompletionResult, ReasoningConfig
-from minibench.core.metrics import (
+from gambitbench.agents.cot import CoTAgent
+from gambitbench.agents.direct import DirectAgent
+from gambitbench.core.agent import CompletionResult, ReasoningConfig
+from gambitbench.core.metrics import (
     finish_task_metrics,
     start_task_metrics,
     summarize_metrics,
 )
-from minibench.core.runtime import (
+from gambitbench.core.runtime import (
     AgentRuntime,
     ExecutionBudget,
     ExecutionBudgetExceeded,

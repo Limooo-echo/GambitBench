@@ -50,6 +50,7 @@ temp/
 ci-artifacts/
 
 # Standard run & scoring artifacts when a custom output directory is used
+.gambitbench-lock-*
 .minibench-lock-*
 *.checkpoint.jsonl
 predictions.jsonl

@@ -140,7 +140,7 @@ python tools/data/validate_xiangqi_data.py --workers 4 --output output/xiangqi-c
 python tools/data/audit_xiangqi_release.py --technical --validation-report output/xiangqi-checks/independent-validation.json --output output/xiangqi-checks/release-audit.json
 python -m unittest discover -s tests
 python tools/data/accept_xiangqi_protocol.py --output-dir output/acceptance/new-check --pikafish-path "$PIKAFISH_PATH"
-minibench run --task xiangqi_direct --smoke --dry-run
+gambitbench run --task xiangqi_direct --smoke --dry-run
 ```
 
 The acceptance script uses deterministic/scripted agents and a real local engine;

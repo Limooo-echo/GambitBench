@@ -1,6 +1,6 @@
 # Task Authoring Guide
 
-MiniBench currently has several task families:
+GambitBench currently has several task families:
 
 - Zebra logic-grid smoke tasks in `data/zebra/tasks.jsonl` and the formal
   evaluation set in `data/zebra/eval.jsonl`.
@@ -11,14 +11,14 @@ MiniBench currently has several task families:
 
 ## Registering a New Task Family
 
-To integrate a new task family into MiniBench without modifying the core runner, config validator, checkpoint engine, or CLI:
+To integrate a new task family into GambitBench without modifying the core runner, config validator, checkpoint engine, or CLI:
 
-1. Add dataset loader, prompting, and deterministic scoring under `src/minibench/datasets/<name>/`.
-2. Subclass `minibench.core.task.BenchmarkTask` under `src/minibench/tasks/<name>.py`, declare capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and decorate with `@register_task`.
-3. Import your module inside `src/minibench/tasks/__init__.py` (`_ensure_builtins_loaded`).
+1. Add dataset loader, prompting, and deterministic scoring under `src/gambitbench/datasets/<name>/`.
+2. Subclass `gambitbench.core.task.BenchmarkTask` under `src/gambitbench/tasks/<name>.py`, declare capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and decorate with `@register_task`.
+3. Import your module inside `src/gambitbench/tasks/__init__.py` (`_ensure_builtins_loaded`).
 4. Add one canonical task preset YAML under `config/tasks/<preset>.yaml`.
 
-Once registered, `minibench list`, `minibench run`, `minibench run-suite`, `scripts/run_tasks.sh`, all 9 agent architectures, and crash-safe checkpointing work automatically.
+Once registered, `gambitbench list`, `gambitbench run`, `gambitbench run-suite`, `scripts/run_tasks.sh`, all 9 agent architectures, and crash-safe checkpointing work automatically.
 
 ## Zebra Tasks
 
@@ -177,7 +177,7 @@ After editing tasks, run:
 ```bash
 export PYTHONPATH=src
 python -m unittest discover -s tests
-minibench run --task zebra_direct --agent direct --provider deepseek --limit 1 --dry-run
+gambitbench run --task zebra_direct --agent direct --provider deepseek --limit 1 --dry-run
 ```
 
 Dataset build and release verification scripts live under `tools/data/`:

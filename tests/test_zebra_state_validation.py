@@ -7,14 +7,14 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from minibench.datasets.zebra.dataset import zebra_task_from_dict
-from minibench.datasets.zebra.state_validation import (
+from gambitbench.datasets.zebra.dataset import zebra_task_from_dict
+from gambitbench.datasets.zebra.state_validation import (
     PrefixStateValidator,
     StateValidationError,
     initial_candidate_state,
     parse_candidate_state,
 )
-from minibench.datasets.zebra.validation import ValidationError, build_solver
+from gambitbench.datasets.zebra.validation import ValidationError, build_solver
 
 
 HAS_Z3 = importlib.util.find_spec("z3") is not None
@@ -172,7 +172,7 @@ class PrefixStateValidatorTests(unittest.TestCase):
             solver = Mock()
             solver.check.side_effect = checks
             solver.reason_unknown.return_value = "timeout"
-            with patch("minibench.datasets.zebra.state_validation.build_solver", return_value=(solver, positions, [])):
+            with patch("gambitbench.datasets.zebra.state_validation.build_solver", return_value=(solver, positions, [])):
                 result = checker.validate(initial_candidate_state(task), 1)
             self.assertEqual(result["status"], "solver_unknown")
             self.assertEqual(result["reason"], "timeout")

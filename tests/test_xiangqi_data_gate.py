@@ -11,10 +11,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.datasets.xiangqi.schema import RULESETS, fen_to_board, sample_records
-from minibench.datasets.xiangqi.validation import validate_pv
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.datasets.xiangqi.variants.search import score_moves
+from gambitbench.datasets.xiangqi.schema import RULESETS, fen_to_board, sample_records
+from gambitbench.datasets.xiangqi.validation import validate_pv
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.search import score_moves
 from tools.data.validate_xiangqi_data import (
     ALIASES, CCPD_REPOSITORY, CCPD_REVISION, FAMILY_DIRS, RELEASE_ID, _parse_source_pgn,
     audit_c2_sources, audit_collection, audit_frozen_samples, audit_m2_mapping, audit_record, audit_release, main,

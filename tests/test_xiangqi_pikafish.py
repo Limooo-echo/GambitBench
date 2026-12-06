@@ -1,11 +1,11 @@
 """Current FEN/UCI engine interfaces; no Gym action-index or battle protocol."""
 import unittest
-from minibench.datasets.xiangqi.dataset import load_xiangqi_tasks
-from minibench.datasets.xiangqi.engines.pikafish import (
+from gambitbench.datasets.xiangqi.dataset import load_xiangqi_tasks
+from gambitbench.datasets.xiangqi.engines.pikafish import (
     PikafishError, board_to_pikafish_fen, parse_pikafish_analysis,
     square_to_uci, uci_to_square,
 )
-from minibench.datasets.xiangqi.schema import fen_to_board
+from gambitbench.datasets.xiangqi.schema import fen_to_board
 
 
 class XiangqiPikafishTests(unittest.TestCase):

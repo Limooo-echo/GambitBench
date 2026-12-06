@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-from minibench.datasets.zebra.dataset import load_zebra_tasks
+from gambitbench.datasets.zebra.dataset import load_zebra_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]

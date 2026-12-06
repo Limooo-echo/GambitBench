@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.core.checkpoint import (
+from gambitbench.core.checkpoint import (
     RunLock,
     RunLockedError,
     atomic_write_json,
@@ -50,7 +50,7 @@ class CheckpointPrimitiveTests(unittest.TestCase):
             destination.write_text('{"old":true}\n', encoding="utf-8")
 
             with patch(
-                "minibench.core.checkpoint.os.replace",
+                "gambitbench.core.checkpoint.os.replace",
                 side_effect=OSError("replace failed"),
             ):
                 with self.assertRaisesRegex(OSError, "replace failed"):

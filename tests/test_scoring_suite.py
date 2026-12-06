@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import yaml
 
-from minibench.scoring.aggregate import aggregate_suite
-from minibench.scoring.manifest import DEFAULT_WEIGHTS, file_hash, load_suite
-from minibench.scoring.report import score_suite
+from gambitbench.scoring.aggregate import aggregate_suite
+from gambitbench.scoring.manifest import DEFAULT_WEIGHTS, file_hash, load_suite
+from gambitbench.scoring.report import score_suite
 
 
 class ScoringSuiteTests(unittest.TestCase):
@@ -162,7 +162,7 @@ class ScoringSuiteTests(unittest.TestCase):
         self.assertTrue(any(e.get("reason") == "standard_rule_control" for e in result["exclusions"]))
 
     def test_mahjong_rule_sources_expand_to_three_nonstandard_channels(self):
-        from minibench.datasets.mahjong_rule_variants.rules import RULE_CHANNELS
+        from gambitbench.datasets.mahjong_rule_variants.rules import RULE_CHANNELS
         self.experiment("mahjong_rule_variants", "R", tasks=[{"id": "solo1"}], records=[
             {"task_id": f"solo1--{channel}", "observation_mode": "full-hand", "success": True}
             for channel in RULE_CHANNELS])
@@ -239,8 +239,8 @@ class ScoringSuiteTests(unittest.TestCase):
         self.experiment()
         self.save_manifest()
         original = {path: path.read_bytes() for path in self.inputs.iterdir()}
-        with patch("minibench.core.agent.Agent.generate", side_effect=AssertionError("model call")), \
-             patch("minibench.factory.agents.make_agent", side_effect=AssertionError("agent creation")), \
+        with patch("gambitbench.core.agent.Agent.generate", side_effect=AssertionError("model call")), \
+             patch("gambitbench.factory.agents.make_agent", side_effect=AssertionError("agent creation")), \
              patch("socket.create_connection", side_effect=AssertionError("network access")):
             first = score_suite(self.manifest_path, self.base / "first", self.weights_path)
             second = score_suite(self.manifest_path, self.base / "second", self.weights_path)
@@ -262,7 +262,7 @@ class ScoringSuiteTests(unittest.TestCase):
             arch["dimensions"][dim]["score"] = score
         synthetic["profiles"]["fixed-model"]["architectures"]["incomplete"] = {
             **copy.deepcopy(arch), "vector": [72, None, 62, 61]}
-        with patch("minibench.scoring.aggregate.aggregate_suite", return_value=synthetic):
+        with patch("gambitbench.scoring.aggregate.aggregate_suite", return_value=synthetic):
             result = score_suite(self.manifest_path, self.base / "output", self.weights_path)
         self.assertEqual(len(result["radars"]), 1)
         radar = result["radars"][0]
@@ -345,7 +345,7 @@ class ScoringSuiteTests(unittest.TestCase):
         self.assertEqual(costs["total_tokens"]["call_coverage"], .01)
 
     def test_unknown_call_counts_or_usage_counts_cannot_claim_full_coverage(self):
-        from minibench.scoring.report import _costs
+        from gambitbench.scoring.report import _costs
         known = {"profile": "p", "architecture": "a", "status": "ok", "metrics": {
             "usage_available": True, "llm_calls": 1, "usage_missing_calls": 0,
             "token_usage": {"total_tokens": 100}}}

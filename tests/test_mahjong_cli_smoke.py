@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.cli import build_parser
-from minibench.datasets.mahjong.dataset import mahjong_task_from_dict
-from minibench.datasets.mahjong_rule_variants.dataset import MahjongRuleVariantTask
+from gambitbench.cli import build_parser
+from gambitbench.datasets.mahjong.dataset import mahjong_task_from_dict
+from gambitbench.datasets.mahjong_rule_variants.dataset import MahjongRuleVariantTask
 
 
 class OfflineMahjongAgent:
@@ -73,10 +73,10 @@ def wildcard_rule_task():
 class MahjongCliOfflineSmokeTests(unittest.TestCase):
     def test_unified_static_command_runs_offline(self):
         with tempfile.TemporaryDirectory() as tmpdir, patch(
-            "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
+            "gambitbench.datasets.mahjong.dataset.load_mahjong_tasks",
             return_value=[static_wait_task()],
         ), patch(
-            "minibench.experiments.runner.make_agent_from_config",
+            "gambitbench.experiments.runner.make_agent_from_config",
             return_value=OfflineMahjongAgent(),
         ):
             args = build_parser().parse_args(
@@ -95,11 +95,11 @@ class MahjongCliOfflineSmokeTests(unittest.TestCase):
     def test_unified_rule_and_history_commands_run_offline(self):
         for observation_mode in ("full-hand", "history-only"):
             with tempfile.TemporaryDirectory() as tmpdir, patch(
-                "minibench.datasets.mahjong_rule_variants.dataset."
+                "gambitbench.datasets.mahjong_rule_variants.dataset."
                 "load_mahjong_rule_variant_tasks",
                 return_value=[wildcard_rule_task()],
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=OfflineMahjongAgent(),
             ):
                 args = build_parser().parse_args(
@@ -138,10 +138,10 @@ class MahjongCliOfflineSmokeTests(unittest.TestCase):
                 source_path=Path(tmpdir) / "tasks.jsonl",
             )
             with patch(
-                "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
+                "gambitbench.datasets.mahjong.dataset.load_mahjong_tasks",
                 return_value=[visual_task],
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=OfflineMahjongAgent(),
             ):
                 args = build_parser().parse_args(

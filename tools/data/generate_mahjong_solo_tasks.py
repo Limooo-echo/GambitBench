@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from minibench.datasets.mahjong_solo.generation import generate_mahjong_solo_tasks
+from gambitbench.datasets.mahjong_solo.generation import generate_mahjong_solo_tasks
 
 
 def build_parser() -> argparse.ArgumentParser:

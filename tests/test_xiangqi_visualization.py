@@ -8,17 +8,17 @@ import unittest
 from PIL import Image
 import matplotlib
 
-from minibench.datasets.xiangqi.multimodal import render_board_png
-from minibench.datasets.xiangqi.schema import FAMILY_PATHS, fen_to_board, load_records
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.visualization.history_vis import (
+from gambitbench.datasets.xiangqi.multimodal import render_board_png
+from gambitbench.datasets.xiangqi.schema import FAMILY_PATHS, fen_to_board, load_records
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.visualization.history_vis import (
     DIFFS, _agent_mode_values, visualize_history_comparison, visualize_history_results,
 )
-from minibench.visualization.mate_in_one_vis import (
+from gambitbench.visualization.mate_in_one_vis import (
     visualize_mate_in_one_comparison, visualize_mate_in_one_results,
 )
-from minibench.visualization.xiangqi_metrics import metric_mean
-from minibench.visualization.xiangqi_vis import (
+from gambitbench.visualization.xiangqi_metrics import metric_mean
+from gambitbench.visualization.xiangqi_vis import (
     draw_xiangqi_board, render_xiangqi_trajectory, visualize_xiangqi_by_id,
 )
 

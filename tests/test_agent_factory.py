@@ -1,6 +1,6 @@
 import unittest
 
-from minibench.agents import (
+from gambitbench.agents import (
     BestOfNAgent,
     CoTAgent,
     CriticRefineAgent,
@@ -11,8 +11,8 @@ from minibench.agents import (
     SelfConsistencyAgent,
     TreeOfThoughtAgent,
 )
-from minibench.factory.agents import AGENT_NAMES, make_agent, make_agent_from_config
-from minibench.factory.providers import OpenAICompatibleClient
+from gambitbench.factory.agents import AGENT_NAMES, make_agent, make_agent_from_config
+from gambitbench.factory.providers import OpenAICompatibleClient
 
 
 EXPECTED_AGENT_NAMES = (

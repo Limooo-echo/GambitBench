@@ -5,10 +5,10 @@ import json
 import math
 import unittest
 
-from minibench.scoring.aggregate import aggregate_suite
+from gambitbench.scoring.aggregate import aggregate_suite
 
 
-from minibench.scoring.manifest import DEFAULT_WEIGHTS
+from gambitbench.scoring.manifest import DEFAULT_WEIGHTS
 
 WEIGHTS = DEFAULT_WEIGHTS
 

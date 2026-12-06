@@ -6,8 +6,8 @@ from pathlib import Path
 import random
 from typing import Any, Iterable
 
-from minibench.datasets.zebra.dataset import difficulty_for_size
-from minibench.datasets.zebra.validation import counterfactual_context
+from gambitbench.datasets.zebra.dataset import difficulty_for_size
+from gambitbench.datasets.zebra.validation import counterfactual_context
 
 
 DERIVATION_SEED = 20260810

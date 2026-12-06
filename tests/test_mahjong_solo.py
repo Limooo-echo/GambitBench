@@ -5,20 +5,20 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
-from minibench.cli import build_parser
-from minibench.datasets.mahjong.api import is_winning_hand
-from minibench.datasets.mahjong_solo.dataset import (
+from gambitbench.cli import build_parser
+from gambitbench.datasets.mahjong.api import is_winning_hand
+from gambitbench.datasets.mahjong_solo.dataset import (
     load_mahjong_solo_tasks,
     mahjong_solo_task_from_dict,
 )
-from minibench.datasets.mahjong_solo.evaluation import (
+from gambitbench.datasets.mahjong_solo.evaluation import (
     evaluate_mahjong_solo_task,
     evaluate_mahjong_solo_tasks,
     extract_mahjong_solo_action,
     summarize_mahjong_solo,
 )
-from minibench.datasets.mahjong_solo.generation import generate_mahjong_solo_tasks
-from minibench.datasets.mahjong_solo.prompting import (
+from gambitbench.datasets.mahjong_solo.generation import generate_mahjong_solo_tasks
+from gambitbench.datasets.mahjong_solo.prompting import (
     MAHJONG_SOLO_SYSTEM_PROMPT,
     build_mahjong_solo_history_turn_prompt,
     build_mahjong_solo_prompt,
@@ -230,7 +230,7 @@ class MahjongSoloTests(unittest.TestCase):
 
     def test_shape_win_succeeds_when_optional_score_is_unavailable(self):
         with patch(
-            "minibench.datasets.mahjong_solo.evaluation._score_tsumo",
+            "gambitbench.datasets.mahjong_solo.evaluation._score_tsumo",
             return_value=None,
         ):
             result = evaluate_mahjong_solo_tasks(
@@ -257,13 +257,13 @@ class MahjongSoloTests(unittest.TestCase):
                 ]
             )
             with patch(
-                "minibench.datasets.mahjong_solo.dataset.load_mahjong_solo_tasks",
+                "gambitbench.datasets.mahjong_solo.dataset.load_mahjong_solo_tasks",
                 return_value=[
                     replace(tsumo_task(), id="solo-timeout-1"),
                     replace(tsumo_task(), id="solo-timeout-2"),
                 ],
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=TimeoutOnSecondSoloCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):

@@ -13,19 +13,19 @@ layered config (defaults + task + agent + provider + CLI overrides)
   -> AgentRuntime + OpenAICompatibleClient
   -> task-family evaluator & exact symbolic/algorithmic oracle
   -> atomic per-item predictions.jsonl + results.json + summary.txt
-  -> offline four-dimensional scoring (minibench score-suite)
+  -> offline four-dimensional scoring (gambitbench score-suite)
 ```
 
 The architecture separates transport (`OpenAICompatibleClient`), reasoning strategy (`agents/`), declarative orchestration (`core/task.py`, `core/checkpoint.py`, `tasks/`, `experiments/runner.py`), domain rules & verifiers (`datasets/`), and offline capability scoring (`scoring/`).
 
 ## Declarative Task Assembly
 
-Rather than branching on task names inside the runner, config validator, or CLI, every task family subclasses `minibench.core.task.BenchmarkTask`, declares its capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and registers itself via `@register_task`:
+Rather than branching on task names inside the runner, config validator, or CLI, every task family subclasses `gambitbench.core.task.BenchmarkTask`, declares its capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and registers itself via `@register_task`:
 
-- `src/minibench/core/task.py`: `BenchmarkTask` base class, `TaskCapabilities`, and default lifecycle hooks.
-- `src/minibench/core/checkpoint.py`: unified `CheckpointRun` crash-safe storage, sidecar `RunLock`, atomic writes, and source/data/config fingerprinting.
-- `src/minibench/tasks/`: concrete adapters for `zebra`, `one_stroke`, `xiangqi`, and `mahjong`, plus the `@register_task` registry.
-- `src/minibench/experiments/runner.py`: single branch-free experiment runner operating purely on `BenchmarkTask` and `CheckpointRun`.
+- `src/gambitbench/core/task.py`: `BenchmarkTask` base class, `TaskCapabilities`, and default lifecycle hooks.
+- `src/gambitbench/core/checkpoint.py`: unified `CheckpointRun` crash-safe storage, sidecar `RunLock`, atomic writes, and source/data/config fingerprinting.
+- `src/gambitbench/tasks/`: concrete adapters for `zebra`, `one_stroke`, `xiangqi`, and `mahjong`, plus the `@register_task` registry.
+- `src/gambitbench/experiments/runner.py`: single branch-free experiment runner operating purely on `BenchmarkTask` and `CheckpointRun`.
 
 ## Layered Configuration
 
@@ -37,7 +37,7 @@ Rather than branching on task names inside the runner, config validator, or CLI,
 4. `config/providers/<provider>.yaml` (OpenAI-compatible transport presets + `supports_vision`)
 5. Explicit CLI overrides (`--model`, `--limit`, `--smoke`, `--eval KEY=VALUE`, `--run-name`)
 
-Standalone single-file configs (with optional `extends: [...]`) remain supported via `minibench run-config`.
+Standalone single-file configs (with optional `extends: [...]`) remain supported via `gambitbench run-config`.
 
 ## Code Ownership
 

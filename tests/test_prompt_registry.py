@@ -4,7 +4,7 @@ import hashlib
 import json
 import unittest
 
-from minibench.core.prompts import (
+from gambitbench.core.prompts import (
     CRITIC_SYSTEM_PROMPT,
     DEFAULT_PROMPT_VERSION,
     FINAL_ANSWER_SYSTEM_PROMPT,

@@ -14,11 +14,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from minibench.datasets.one_stroke.dataset import (  # noqa: E402
+from gambitbench.datasets.one_stroke.dataset import (  # noqa: E402
     has_one_stroke_solution,
     one_stroke_task_from_dict,
 )
-from minibench.datasets.one_stroke.evaluation import (  # noqa: E402
+from gambitbench.datasets.one_stroke.evaluation import (  # noqa: E402
     validate_one_stroke_path,
 )
 

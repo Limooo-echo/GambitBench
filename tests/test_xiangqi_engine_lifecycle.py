@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.datasets.xiangqi.engines.pikafish import PikafishEngine, PikafishError, pikafish_fingerprint
+from gambitbench.datasets.xiangqi.engines.pikafish import PikafishEngine, PikafishError, pikafish_fingerprint
 
 FAKE = '''#!/usr/bin/env python3
 import sys,time,json

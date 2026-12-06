@@ -9,13 +9,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.agents.direct import DirectAgent
-from minibench.core.agent import ReasoningConfig
-from minibench.core.runtime import StrictJSONObjectError
-from minibench.datasets.xiangqi.dataset import XiangqiTask
-from minibench.datasets.xiangqi.schema import board_to_fen
-from minibench.datasets.xiangqi import mate_in_one as d3, history as h2, multimodal as m2, rule_variants as c2
-from minibench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.agents.direct import DirectAgent
+from gambitbench.core.agent import ReasoningConfig
+from gambitbench.core.runtime import StrictJSONObjectError
+from gambitbench.datasets.xiangqi.dataset import XiangqiTask
+from gambitbench.datasets.xiangqi.schema import board_to_fen
+from gambitbench.datasets.xiangqi import mate_in_one as d3, history as h2, multimodal as m2, rule_variants as c2
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
 
 
 def board_fixture(*, with_pawn=False):
@@ -232,7 +232,7 @@ class RuntimeErrorsTests(unittest.TestCase):
 
     def test_wrong_engine_hash_preserves_d3_and_m2_exact_scores_without_startup(self):
         actual = {"binary_sha256": "a" * 64, "eval_file_sha256": "b" * 64}
-        with patch("minibench.datasets.xiangqi.engines.pikafish.pikafish_fingerprint", return_value=actual):
+        with patch("gambitbench.datasets.xiangqi.engines.pikafish.pikafish_fingerprint", return_value=actual):
             for module in (d3, m2):
                 with self.subTest(module=module.__name__), patch.object(module, "resolve_pikafish_executable", return_value="unused"), patch.object(module, "PikafishEngine") as engine:
                     if module is d3:
@@ -245,7 +245,7 @@ class RuntimeErrorsTests(unittest.TestCase):
 
     def test_wrong_h2_nnue_hash_is_missing_when_opponent_is_required(self):
         actual = {"binary_sha256": "a" * 64, "eval_file_sha256": "b" * 64}
-        with patch("minibench.datasets.xiangqi.engines.pikafish.pikafish_fingerprint", return_value=actual), patch.object(h2, "resolve_pikafish_executable", return_value="unused"), patch.object(h2, "PikafishEngine") as engine:
+        with patch("gambitbench.datasets.xiangqi.engines.pikafish.pikafish_fingerprint", return_value=actual), patch.object(h2, "resolve_pikafish_executable", return_value="unused"), patch.object(h2, "PikafishEngine") as engine:
             results = h2.evaluate_history_tasks([task_fixture(board=board_fixture(with_pawn=True))], FixedAgent('{"move":"a8a7"}'), history_mode="paired", pikafish_binary_sha256="a" * 64, pikafish_nnue_sha256="c" * 64)
         engine.assert_not_called()
         self.assertTrue(all(r.status == "error" and r.success is None for r in results))
@@ -326,7 +326,7 @@ class RuntimeErrorsTests(unittest.TestCase):
                     raise RuntimeError("diagnostic crashed after move")
                 return "a8d8", ["info score mate 1"]
             def analyze_fen(self, *_args, **_kwargs):
-                from minibench.datasets.xiangqi.engines.pikafish import PikafishAnalysis
+                from gambitbench.datasets.xiangqi.engines.pikafish import PikafishAnalysis
                 self.calls += 1
                 if self.calls > 1:
                     raise RuntimeError("diagnostic crashed after move")

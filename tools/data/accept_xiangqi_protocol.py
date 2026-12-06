@@ -20,14 +20,14 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from minibench.datasets.xiangqi import mate_in_one as d3, history as h2, multimodal as m2, rule_variants as c2
-from minibench.datasets.xiangqi.dataset import XiangqiTask, xiangqi_task_from_dict
-from minibench.datasets.xiangqi.engines.pikafish import PikafishEngine, board_to_pikafish_fen, pikafish_fingerprint
-from minibench.datasets.xiangqi.runtime import PROTOCOL_VERSION
-from minibench.datasets.xiangqi.schema import FAMILY_PATHS, runtime_dict, validate_record
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.datasets.xiangqi.variants.search import score_moves
+from gambitbench.datasets.xiangqi import mate_in_one as d3, history as h2, multimodal as m2, rule_variants as c2
+from gambitbench.datasets.xiangqi.dataset import XiangqiTask, xiangqi_task_from_dict
+from gambitbench.datasets.xiangqi.engines.pikafish import PikafishEngine, board_to_pikafish_fen, pikafish_fingerprint
+from gambitbench.datasets.xiangqi.runtime import PROTOCOL_VERSION
+from gambitbench.datasets.xiangqi.schema import FAMILY_PATHS, runtime_dict, validate_record
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.rules import Rule
+from gambitbench.datasets.xiangqi.variants.search import score_moves
 
 FAMILIES = {"d3": "xiangqi-mate-in-one", "c2": "xiangqi-rule-variants", "h2": "xiangqi-history", "m2": "xiangqi-multimodal"}
 

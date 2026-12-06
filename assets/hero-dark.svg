@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="GambitBench: Disentangling LLM Agent Architectures across Deterministic 4D Game Worlds">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0F17"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="emblemBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172133"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#334155" opacity="0.35"/>
+    </pattern>
+    <clipPath id="frameClip">
+      <rect x="0" y="0" width="1200" height="380" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    @keyframes breatheA {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.045); opacity: 1; }
+    }
+    @keyframes breatheB {
+      0%, 100% { transform: scale(1.03); opacity: 0.85; }
+      50% { transform: scale(0.96); opacity: 0.98; }
+    }
+    @keyframes orbitSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+    .live-dot { transform-origin: 82px 58px; animation: pulseDot 2.4s ease-in-out infinite; }
+    .poly-a { transform-origin: 940px 156px; animation: breatheA 6.5s ease-in-out infinite; }
+    .poly-b { transform-origin: 940px 156px; animation: breatheB 7.8s ease-in-out infinite; }
+    .orbit-ring { transform-origin: 940px 156px; animation: orbitSlow 28s linear infinite; }
+    .rail-flow { stroke-dasharray: 5 7; animation: flowDash 1.8s linear infinite; }
+  </style>
+
+  <g clip-path="url(#frameClip)">
+    <!-- Canvas & subtle texture -->
+    <rect x="0" y="0" width="1200" height="380" fill="url(#bgGrad)"/>
+    <rect x="0" y="0" width="1200" height="380" fill="url(#dotGrid)"/>
+    <circle cx="910" cy="145" r="220" fill="url(#glowBlue)"/>
+    <circle cx="1010" cy="195" r="190" fill="url(#glowAmber)"/>
+
+    <!-- Subtle top accent bar -->
+    <rect x="0" y="0" width="1200" height="3" fill="url(#accentGrad)" opacity="0.85"/>
+
+    <!-- LEFT COLUMN: Brand & Identity -->
+    <!-- Eyebrow Pill -->
+    <rect x="64" y="44" width="356" height="28" rx="14" fill="#131C2B" stroke="#26364D" stroke-width="1"/>
+    <circle class="live-dot" cx="82" cy="58" r="4" fill="#34D399"/>
+    <text class="mono" x="95" y="62" font-size="11" font-weight="600" fill="#94A3B8" letter-spacing="1.05">DETERMINISTIC 4D AGENT BENCHMARK · v2.1</text>
+
+    <!-- Custom GambitBench Emblem (Geometric Chess Crown + 4-Axis Diamond) -->
+    <g transform="translate(64, 98)">
+      <rect x="0" y="0" width="58" height="58" rx="14" fill="url(#emblemBg)" stroke="#334155" stroke-width="1.2"/>
+      <!-- 4-quadrant geometric diamond -->
+      <polygon points="29,9 49,29 29,49 9,29" fill="none" stroke="url(#accentGrad)" stroke-width="1.8"/>
+      <!-- Inner knight / gambit chevron geometry -->
+      <path d="M21 37 L21 25 L29 17 L37 22 L33 27 L37 37 Z" fill="url(#accentGrad)" opacity="0.92"/>
+      <circle cx="29" cy="11" r="2.2" fill="#60A5FA"/>
+      <circle cx="47" cy="29" r="2.2" fill="#FBBF24"/>
+      <circle cx="29" cy="47" r="2.2" fill="#34D399"/>
+      <circle cx="11" cy="29" r="2.2" fill="#C084FC"/>
+    </g>
+
+    <!-- Wordmark -->
+    <text class="sans" x="138" y="146" font-size="52" font-weight="800" letter-spacing="-1.6">
+      <tspan fill="#F8FAFC">Gambit</tspan><tspan fill="url(#accentGrad)">Bench</tspan>
+    </text>
+
+    <!-- Subtitle -->
+    <text class="sans" x="64" y="196" font-size="17.5" font-weight="400" fill="#94A3B8">
+      Disentangling LLM agent architectures under fixed base models
+    </text>
+    <text class="sans" x="64" y="223" font-size="17.5" font-weight="400" fill="#94A3B8">
+      across four deterministic board &amp; logic worlds — <tspan font-weight="600" fill="#F8FAFC">zero LLM judges</tspan>.
+    </text>
+
+    <!-- 4 Precision Stat Cards -->
+    <g transform="translate(64, 260)">
+      <rect x="0" y="0" width="144" height="68" rx="12" fill="#131B29" stroke="#243247" stroke-width="1"/>
+      <circle cx="18" cy="22" r="4" fill="#60A5FA"/>
+      <text class="mono" x="30" y="27" font-size="22" font-weight="700" fill="#F8FAFC">4</text>
+      <text class="mono" x="16" y="51" font-size="10" font-weight="600" fill="#64748B" letter-spacing="0.9">GAME WORLDS</text>
+
+      <rect x="158" y="0" width="152" height="68" rx="12" fill="#131B29" stroke="#243247" stroke-width="1"/>
+      <circle cx="176" cy="22" r="4" fill="#FBBF24"/>
+      <text class="mono" x="188" y="27" font-size="22" font-weight="700" fill="#F8FAFC">14</text>
+      <text class="mono" x="174" y="51" font-size="10" font-weight="600" fill="#64748B" letter-spacing="0.9">CANONICAL TRACKS</text>
+
+      <rect x="324" y="0" width="148" height="68" rx="12" fill="#131B29" stroke="#243247" stroke-width="1"/>
+      <circle cx="342" cy="22" r="4" fill="#34D399"/>
+      <text class="mono" x="354" y="27" font-size="22" font-weight="700" fill="#F8FAFC">9</text>
+      <text class="mono" x="340" y="51" font-size="10" font-weight="600" fill="#64748B" letter-spacing="0.9">AGENT ARCHS</text>
+
+      <rect x="486" y="0" width="144" height="68" rx="12" fill="#131B29" stroke="#243247" stroke-width="1"/>
+      <circle cx="504" cy="22" r="4" fill="#C084FC"/>
+      <text class="mono" x="516" y="27" font-size="22" font-weight="700" fill="#F8FAFC">0</text>
+      <text class="mono" x="502" y="51" font-size="10" font-weight="600" fill="#64748B" letter-spacing="0.9">LLM JUDGES</text>
+    </g>
+
+    <!-- Vertical subtle divider -->
+    <line x1="726" y1="46" x2="726" y2="334" stroke="#1F2A3C" stroke-width="1" stroke-dasharray="4 6"/>
+
+    <!-- RIGHT COLUMN: Animated 4D Cognitive Compass -->
+    <g>
+      <!-- Concentric radar rings -->
+      <circle cx="940" cy="156" r="102" fill="none" stroke="#29384F" stroke-width="1" stroke-dasharray="3 5"/>
+      <circle cx="940" cy="156" r="68" fill="none" stroke="#29384F" stroke-width="1"/>
+      <circle cx="940" cy="156" r="34" fill="none" stroke="#29384F" stroke-width="1" opacity="0.7"/>
+
+      <!-- Orthogonal axes -->
+      <line x1="940" y1="48" x2="940" y2="264" stroke="#334155" stroke-width="1"/>
+      <line x1="832" y1="156" x2="1048" y2="156" stroke="#334155" stroke-width="1"/>
+
+      <!-- Orbiting precision markers -->
+      <g class="orbit-ring">
+        <circle cx="940" cy="54" r="3" fill="#60A5FA" opacity="0.85"/>
+        <circle cx="940" cy="258" r="2.5" fill="#34D399" opacity="0.75"/>
+      </g>
+
+      <!-- Animated Capability Polygons -->
+      <polygon class="poly-a" points="940,68 1020,156 940,234 862,156"
+               fill="rgba(96,165,250,0.20)" stroke="#60A5FA" stroke-width="2" stroke-linejoin="round"/>
+      <polygon class="poly-b" points="940,84 1030,156 940,222 878,156"
+               fill="rgba(251,191,36,0.16)" stroke="#FBBF24" stroke-width="1.8" stroke-dasharray="5 3" stroke-linejoin="round"/>
+
+      <!-- Center hub -->
+      <circle cx="940" cy="156" r="4.5" fill="#F8FAFC"/>
+      <circle cx="940" cy="156" r="2" fill="#0B0F17"/>
+
+      <!-- Axis Badges (D, R, H, V) -->
+      <!-- Top: D Direct -->
+      <g transform="translate(894, 18)">
+        <rect x="0" y="0" width="92" height="24" rx="12" fill="#131B29" stroke="#60A5FA" stroke-width="1.1"/>
+        <text class="mono" x="46" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#60A5FA">D · Direct</text>
+      </g>
+      <!-- Right: R Rules -->
+      <g transform="translate(1056, 144)">
+        <rect x="0" y="0" width="88" height="24" rx="12" fill="#131B29" stroke="#FBBF24" stroke-width="1.1"/>
+        <text class="mono" x="44" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#FBBF24">R · Rules</text>
+      </g>
+      <!-- Bottom: H History -->
+      <g transform="translate(890, 270)">
+        <rect x="0" y="0" width="100" height="24" rx="12" fill="#131B29" stroke="#34D399" stroke-width="1.1"/>
+        <text class="mono" x="50" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#34D399">H · History</text>
+      </g>
+      <!-- Left: V Visual -->
+      <g transform="translate(740, 144)">
+        <rect x="0" y="0" width="88" height="24" rx="12" fill="#131B29" stroke="#C084FC" stroke-width="1.1"/>
+        <text class="mono" x="44" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#C084FC">V · Visual</text>
+      </g>
+    </g>
+
+    <!-- Bottom-Right Animated Decoupled Rail -->
+    <g transform="translate(754, 314)">
+      <line x1="98" y1="16" x2="146" y2="16" stroke="#60A5FA" stroke-width="1.8" class="rail-flow"/>
+      <line x1="252" y1="16" x2="300" y2="16" stroke="#34D399" stroke-width="1.8" class="rail-flow"/>
+
+      <rect x="0" y="0" width="98" height="32" rx="8" fill="#141D2D" stroke="#28374E" stroke-width="1"/>
+      <text class="mono" x="49" y="20" text-anchor="middle" font-size="11" font-weight="600" fill="#F8FAFC">Provider</text>
+
+      <rect x="146" y="0" width="106" height="32" rx="8" fill="#141D2D" stroke="#28374E" stroke-width="1"/>
+      <text class="mono" x="199" y="20" text-anchor="middle" font-size="11" font-weight="600" fill="#60A5FA">Agent ×9</text>
+
+      <rect x="300" y="0" width="98" height="32" rx="8" fill="#141D2D" stroke="#28374E" stroke-width="1"/>
+      <text class="mono" x="349" y="20" text-anchor="middle" font-size="11" font-weight="600" fill="#34D399">Oracle</text>
+    </g>
+  </g>
+
+  <!-- Crisp outer hairline border -->
+  <rect x="0.5" y="0.5" width="1199" height="379" rx="19.5" fill="none" stroke="#1F2A3C" stroke-width="1"/>
+</svg>

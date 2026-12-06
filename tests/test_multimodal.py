@@ -4,8 +4,8 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from minibench.core.multimodal import ImageAttachment, summarize_paired_modes
-from minibench.factory.providers import OpenAICompatibleClient
+from gambitbench.core.multimodal import ImageAttachment, summarize_paired_modes
+from gambitbench.factory.providers import OpenAICompatibleClient
 
 
 PNG_STUB = b"\x89PNG\r\n\x1a\nmultimodal-test"

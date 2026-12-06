@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 424" width="960" height="424" role="img" aria-label="GambitBench CLI interactive workflow demonstration">
+  <defs>
+    <linearGradient id="termBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="progGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <clipPath id="termClip">
+      <rect x="0" y="0" width="960" height="424" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    @keyframes revealS1 {
+      0%, 92%  { opacity: 1; }
+      96%      { opacity: 0.35; }
+      100%     { opacity: 1; }
+    }
+    @keyframes revealS2 {
+      0%, 14%  { opacity: 0.25; }
+      20%, 92% { opacity: 1; }
+      97%, 100%{ opacity: 0.25; }
+    }
+    @keyframes fillBar {
+      0%, 18%  { width: 224px; }
+      20%      { width: 6px; }
+      44%, 92% { width: 224px; }
+      97%, 100%{ width: 224px; }
+    }
+    @keyframes revealS2Out {
+      0%, 40%  { opacity: 0.25; }
+      46%, 92% { opacity: 1; }
+      97%, 100%{ opacity: 0.25; }
+    }
+    @keyframes revealS3 {
+      0%, 52%  { opacity: 0.25; }
+      58%, 92% { opacity: 1; }
+      97%, 100%{ opacity: 0.25; }
+    }
+    @keyframes blinkCur {
+      0%, 49%  { opacity: 1; }
+      50%, 100%{ opacity: 0; }
+    }
+    .s1     { animation: revealS1 14s ease-in-out infinite; }
+    .s2     { animation: revealS2 14s ease-in-out infinite; }
+    .pbar   { animation: fillBar 14s ease-in-out infinite; }
+    .s2out  { animation: revealS2Out 14s ease-in-out infinite; }
+    .s3     { animation: revealS3 14s ease-in-out infinite; }
+    .cursor { animation: blinkCur 1.05s steps(1) infinite; }
+  </style>
+
+  <g clip-path="url(#termClip)">
+    <!-- Terminal body -->
+    <rect x="0" y="0" width="960" height="424" fill="url(#termBg)"/>
+
+    <!-- Titlebar -->
+    <rect x="0" y="0" width="960" height="40" fill="#161B22"/>
+    <line x1="0" y1="40" x2="960" y2="40" stroke="#253041" stroke-width="1"/>
+    <circle cx="22" cy="20" r="6" fill="#FF5F56"/>
+    <circle cx="42" cy="20" r="6" fill="#FFBD2E"/>
+    <circle cx="62" cy="20" r="6" fill="#27C93F"/>
+    <text class="mono" x="480" y="24" text-anchor="middle" font-size="12" fill="#8B949E">gambitbench — zsh · composable 4D benchmark workflow</text>
+    <rect x="854" y="10" width="88" height="20" rx="10" fill="#1F2937" stroke="#334155" stroke-width="1"/>
+    <text class="mono" x="898" y="24" text-anchor="middle" font-size="9.5" font-weight="600" fill="#34D399" letter-spacing="0.8">3 STEPS</text>
+
+    <!-- STEP 1: gambitbench list -->
+    <g class="s1">
+      <text class="mono" x="28" y="72" font-size="13.5">
+        <tspan fill="#34D399" font-weight="700">$</tspan>
+        <tspan fill="#F8FAFC" font-weight="600"> gambitbench list</tspan>
+      </text>
+      <text class="mono" x="28" y="96" font-size="12.5" fill="#94A3B8">
+        <tspan fill="#60A5FA" font-weight="600">zebra</tspan><tspan> [D,R,H]</tspan>
+        <tspan dx="22" fill="#34D399" font-weight="600">one_stroke</tspan><tspan> [D,H,V]</tspan>
+        <tspan dx="22" fill="#FBBF24" font-weight="600">xiangqi</tspan><tspan> [D,R,H,V]</tspan>
+        <tspan dx="22" fill="#C084FC" font-weight="600">mahjong</tspan><tspan> [D,R,H,V]</tspan>
+      </text>
+      <text class="mono" x="28" y="116" font-size="12" fill="#64748B">
+        Agents (9): passthrough · direct · cot · self-consistency · best-of-n · tot · plan-then-solve · critic-refine · least-to-most
+      </text>
+    </g>
+
+    <!-- STEP 2: gambitbench run -->
+    <g class="s2">
+      <text class="mono" x="28" y="154" font-size="13.5">
+        <tspan fill="#34D399" font-weight="700">$</tspan>
+        <tspan fill="#F8FAFC" font-weight="600"> gambitbench run</tspan>
+        <tspan fill="#60A5FA"> --task</tspan><tspan fill="#E2E8F0"> xiangqi_rules</tspan>
+        <tspan fill="#60A5FA"> --agent</tspan><tspan fill="#E2E8F0"> cot</tspan>
+        <tspan fill="#60A5FA"> --provider</tspan><tspan fill="#E2E8F0"> deepseek</tspan>
+        <tspan fill="#60A5FA"> --smoke</tspan>
+      </text>
+
+      <!-- Animated progress bar -->
+      <text class="mono" x="28" y="180" font-size="12.5" fill="#94A3B8">xiangqi-rule-variants [</text>
+      <rect x="206" y="169" width="224" height="12" rx="3" fill="#1E293B"/>
+      <rect class="pbar" x="206" y="169" width="224" height="12" rx="3" fill="url(#progGrad)"/>
+      <text class="mono" x="436" y="180" font-size="12.5" fill="#94A3B8">]  12/12  ·  checkpoint atomic ✓</text>
+    </g>
+
+    <g class="s2out">
+      <text class="mono" x="28" y="206" font-size="12.5" fill="#CBD5E1">
+        <tspan fill="#34D399">✓</tspan>
+        <tspan> Paired rule-shift oracle (depth-3 minimax): </tspan>
+        <tspan fill="#60A5FA">standard → d5c5</tspan>
+        <tspan fill="#64748B">  |  </tspan>
+        <tspan fill="#FBBF24">horse-no-leg-block → b5a3</tspan>
+      </text>
+      <text class="mono" x="28" y="227" font-size="12" fill="#64748B">
+        Artifacts → runs/xiangqi_rules__cot__deepseek/{manifest.json, predictions.jsonl, results.json, summary.txt}
+      </text>
+    </g>
+
+    <!-- STEP 3: gambitbench score-suite -->
+    <g class="s3">
+      <text class="mono" x="28" y="266" font-size="13.5">
+        <tspan fill="#34D399" font-weight="700">$</tspan>
+        <tspan fill="#F8FAFC" font-weight="600"> gambitbench score-suite</tspan>
+        <tspan fill="#60A5FA"> --manifest</tspan><tspan fill="#E2E8F0"> suite.yaml</tspan>
+        <tspan fill="#60A5FA"> --output</tspan><tspan fill="#E2E8F0"> reports/v2.1/</tspan>
+      </text>
+
+      <!-- Clean formatted output card -->
+      <rect x="28" y="282" width="904" height="106" rx="8" fill="#131B28" stroke="#243247" stroke-width="1"/>
+      <text class="mono" x="46" y="305" font-size="12" font-weight="700" fill="#94A3B8">
+        Offline Four-Dimensional Scoring (v2.1.0) · s_i = Y_i + (1 - Y_i) P_i · Zero LLM Judges
+      </text>
+      <line x1="46" y1="315" x2="914" y2="315" stroke="#223044" stroke-width="1"/>
+
+      <text class="mono" x="46" y="337" font-size="12.5">
+        <tspan fill="#60A5FA" font-weight="700">D · Direct</tspan><tspan fill="#94A3B8"> (4 games)</tspan>
+        <tspan dx="24" fill="#FBBF24" font-weight="700">R · Rules</tspan><tspan fill="#94A3B8"> (3 games)</tspan>
+        <tspan dx="24" fill="#34D399" font-weight="700">H · History</tspan><tspan fill="#94A3B8"> (4 games)</tspan>
+        <tspan dx="24" fill="#C084FC" font-weight="700">V · Visual</tspan><tspan fill="#94A3B8"> (3 games)</tspan>
+      </text>
+      <text class="mono" x="46" y="360" font-size="12" fill="#CBD5E1">
+        <tspan fill="#34D399">✓</tspan><tspan> SHA-256 provenance verified  ·  </tspan>
+        <tspan fill="#34D399">✓</tspan><tspan> Cluster bootstrap 95% CIs  ·  </tspan>
+        <tspan fill="#34D399">✓</tspan><tspan> ±20% weight sensitivity</tspan>
+      </text>
+      <text class="mono" x="46" y="378" font-size="11.5" fill="#64748B">
+        Wrote → reports/v2.1/{scores.json, task_scores.csv, item_scores.jsonl, report.md}
+      </text>
+    </g>
+
+    <!-- Blinking prompt cursor -->
+    <text class="mono" x="28" y="408" font-size="13.5" fill="#34D399" font-weight="700">$</text>
+    <rect class="cursor" x="44" y="396" width="8.5" height="15" rx="1.5" fill="#60A5FA"/>
+  </g>
+
+  <rect x="0.5" y="0.5" width="959" height="423" rx="13.5" fill="none" stroke="#2A3649" stroke-width="1"/>
+</svg>

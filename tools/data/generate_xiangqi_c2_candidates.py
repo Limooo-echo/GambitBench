@@ -10,13 +10,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.core.checkpoint import atomic_write_json
-from minibench.datasets.xiangqi.schema import RULESETS, fen_to_board, internal_rules
-from minibench.datasets.xiangqi.variants.board import VariantBoard
-from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.datasets.xiangqi.variants.search import score_moves
-from minibench.datasets.xiangqi import reference
-from minibench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves
+from gambitbench.core.checkpoint import atomic_write_json
+from gambitbench.datasets.xiangqi.schema import RULESETS, fen_to_board, internal_rules
+from gambitbench.datasets.xiangqi.variants.board import VariantBoard
+from gambitbench.datasets.xiangqi.variants.rules import Rule
+from gambitbench.datasets.xiangqi.variants.search import score_moves
+from gambitbench.datasets.xiangqi import reference
+from gambitbench.datasets.xiangqi.validation import validate_position, compare_standard_legal_moves
 
 FOCI = ("horse-no-leg-block", "chariot-no-center", "soldier-free-retreat")
 RULES = {name: [Rule.from_dict(item) for item in internal_rules({"ruleset": name})] for name in RULESETS}
@@ -146,9 +146,9 @@ def main():
               "rejections": rejected}
     report["code_sha256"] = {relative: hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() for relative in (
         "tools/data/generate_xiangqi_c2_candidates.py", "tools/data/extract_ccpd_positions.py",
-        "src/minibench/datasets/xiangqi/variants/board.py", "src/minibench/datasets/xiangqi/variants/search.py",
-        "src/minibench/datasets/xiangqi/variants/rules.py", "src/minibench/datasets/xiangqi/reference.py",
-        "src/minibench/datasets/xiangqi/validation.py")}
+        "src/gambitbench/datasets/xiangqi/variants/board.py", "src/gambitbench/datasets/xiangqi/variants/search.py",
+        "src/gambitbench/datasets/xiangqi/variants/rules.py", "src/gambitbench/datasets/xiangqi/reference.py",
+        "src/gambitbench/datasets/xiangqi/validation.py")}
     state_path = args.output.with_suffix(".state.json")
     resumed_scanned = 0
     if args.resume:

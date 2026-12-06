@@ -8,7 +8,7 @@ import sys
 import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from minibench.datasets.xiangqi.schema import load_records, sample_records
+from gambitbench.datasets.xiangqi.schema import load_records, sample_records
 
 TASKS = {
     "d3": ("mate_in_one", "xiangqi-direct", "xiangqi_direct"),

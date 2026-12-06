@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.cli import build_parser
-from minibench.tasks.mahjong import (
+from gambitbench.cli import build_parser
+from gambitbench.tasks.mahjong import (
     MahjongRuleVariantsTask,
     _select_mahjong_rule_configuration,
 )
@@ -15,24 +15,24 @@ def _limit_mahjong_rule_sources(tasks, limit):
     if limit is None:
         return tasks
     return MahjongRuleVariantsTask().apply_limit(tasks, limit)
-from minibench.datasets.mahjong_rule_variants.dataset import (
+from gambitbench.datasets.mahjong_rule_variants.dataset import (
     MahjongRuleVariantTask,
     load_mahjong_rule_variant_tasks,
 )
-from minibench.datasets.mahjong_rule_variants.evaluation import (
+from gambitbench.datasets.mahjong_rule_variants.evaluation import (
     evaluate_mahjong_rule_variant_tasks,
     extract_mahjong_rule_variant_action,
     summarize_mahjong_rule_variants,
     write_mahjong_rule_variant_run,
 )
-from minibench.datasets.mahjong_rule_variants.prompting import (
+from gambitbench.datasets.mahjong_rule_variants.prompting import (
     MAHJONG_RULE_VARIANT_SYSTEM_PROMPT,
     RULE_TEXT,
     build_mahjong_rule_variant_prompt,
     rule_texts_for_channel,
     system_prompt_for_rule_channel,
 )
-from minibench.datasets.mahjong_rule_variants.rules import (
+from gambitbench.datasets.mahjong_rule_variants.rules import (
     CYCLIC_ONE_TILE_SUBSTITUTION,
     MODIFIED_RULES,
     RED_DRAGON_WILDCARD,
@@ -44,11 +44,11 @@ from minibench.datasets.mahjong_rule_variants.rules import (
     is_standard_winning_hand,
     rules_for_channel,
 )
-from minibench.datasets.mahjong_solo.prompting import (
+from gambitbench.datasets.mahjong_solo.prompting import (
     MAHJONG_SOLO_SYSTEM_PROMPT,
     build_mahjong_solo_prompt,
 )
-from minibench.experiments.registry import get_task_family_spec
+from gambitbench.experiments.registry import get_task_family_spec
 
 
 class SequenceAgent:
@@ -732,11 +732,11 @@ class MahjongRuleVariantTests(unittest.TestCase):
                 ]
             )
             with patch(
-                "minibench.datasets.mahjong_rule_variants.dataset."
+                "gambitbench.datasets.mahjong_rule_variants.dataset."
                 "load_mahjong_rule_variant_tasks",
                 return_value=tasks,
             ), patch(
-                "minibench.experiments.runner.make_agent_from_config",
+                "gambitbench.experiments.runner.make_agent_from_config",
                 return_value=FailOnSecondCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):

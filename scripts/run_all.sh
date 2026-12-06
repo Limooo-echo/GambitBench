@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# MiniBench — Run the complete benchmark suite (all 14 tracks across D/R/H/V)
+# GambitBench — Run the complete benchmark suite (all 14 tracks across D/R/H/V)
 # ==============================================================================
 # Examples:
 #   # Full suite (text on DeepSeek + multimodal on Qwen) with CoT agent:
@@ -23,8 +23,8 @@ cd "$PROJECT_ROOT"
 export PYTHONPATH="$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
-if [[ -n "${MINIBENCH_PYTHON:-}" ]]; then
-  PYTHON_CMD="$MINIBENCH_PYTHON"
+if [[ -n "${GAMBITBENCH_PYTHON:-}" ]]; then
+  PYTHON_CMD="$GAMBITBENCH_PYTHON"
 elif command -v python3 >/dev/null 2>&1; then
   PYTHON_CMD="python3"
 else
@@ -77,7 +77,7 @@ run_one_task() {
 
   local run_name="${task_name}__${AGENT}__${provider_name}__${RUN_TAG}"
   local cmd=(
-    "$PYTHON_CMD" -m minibench.cli run
+    "$PYTHON_CMD" -m gambitbench.cli run
     --task "$task_name"
     --agent "$AGENT"
     --provider "$provider_name"
@@ -90,7 +90,7 @@ run_one_task() {
   [[ "$SMOKE" == "true" ]] && cmd+=(--smoke)
   [[ "$DRY_RUN" == "true" ]] && cmd+=(--dry-run)
 
-  printf '\n[MiniBench] Running task=%s | agent=%s | provider=%s | run=%s\n' \
+  printf '\n[GambitBench] Running task=%s | agent=%s | provider=%s | run=%s\n' \
     "$task_name" "$AGENT" "$provider_name" "$run_name"
   "${cmd[@]}"
 }
@@ -104,8 +104,8 @@ if [[ "$RUN_MULTIMODAL" == "true" ]]; then
     run_one_task "$task" "$VISION_PROVIDER" "$VISION_MODEL"
   done
 else
-  printf '\n[MiniBench] Skipping visual tracks (RUN_MULTIMODAL=%s).\n' "$RUN_MULTIMODAL"
+  printf '\n[GambitBench] Skipping visual tracks (RUN_MULTIMODAL=%s).\n' "$RUN_MULTIMODAL"
 fi
 
-printf '\n[MiniBench] Suite finished. Artifacts saved under: %s (tag: %s)\n' \
+printf '\n[GambitBench] Suite finished. Artifacts saved under: %s (tag: %s)\n' \
   "$OUTPUT_DIR" "$RUN_TAG"

@@ -5,14 +5,14 @@ import unittest
 
 import yaml
 
-from minibench.evaluate import run_config
-from minibench.factory.config import (
+from gambitbench.evaluate import run_config
+from gambitbench.factory.config import (
     compose_experiment_config,
     list_config_presets,
     load_experiment_config,
     validate_experiment_config,
 )
-from minibench.experiments.registry import get_task_family_spec
+from gambitbench.experiments.registry import get_task_family_spec
 
 
 class EvaluateConfigTests(unittest.TestCase):
@@ -183,7 +183,7 @@ class EvaluateConfigTests(unittest.TestCase):
                     )
 
     def test_run_config_expands_one_stroke_multimodal_input_modes(self):
-        from minibench.datasets.one_stroke.dataset import load_one_stroke_tasks
+        from gambitbench.datasets.one_stroke.dataset import load_one_stroke_tasks
 
         task = load_one_stroke_tasks("data/one_stroke/multimodal.jsonl")[0]
         raw_output = json.dumps(

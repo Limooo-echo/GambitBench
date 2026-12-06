@@ -258,7 +258,7 @@ def renderer_environment() -> dict[str, str]:
         except Exception as exc:  # pragma: no cover - diagnostic only
             versions[module_name] = f"unavailable: {exc}"
     try:
-        from minibench.assets.fonts import font_path
+        from gambitbench.assets.fonts import font_path
 
         for weight in ("regular", "bold"):
             path = font_path(bold=weight == "bold")

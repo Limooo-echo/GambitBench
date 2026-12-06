@@ -16,14 +16,14 @@ import networkx as nx
 from PIL import Image
 import yaml
 
-from minibench.datasets.one_stroke.dataset import (
+from gambitbench.datasets.one_stroke.dataset import (
     load_one_stroke_tasks,
     one_stroke_edge_ids,
     simulate_one_stroke_history,
 )
-from minibench.datasets.one_stroke.evaluation import plan_one_stroke_work_items
-from minibench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
-from minibench.datasets.zebra.evaluation import plan_zebra_work_items
+from gambitbench.datasets.one_stroke.evaluation import plan_one_stroke_work_items
+from gambitbench.datasets.zebra.dataset import difficulty_for_size, load_zebra_tasks
+from gambitbench.datasets.zebra.evaluation import plan_zebra_work_items
 
 QUOTAS = {"easy": 34, "medium": 33, "hard": 33}
 
@@ -129,7 +129,7 @@ def audit(root: Path, *, source_parquet: Path | None = None,
     require(combined == expected_rules, "combined rule file differs from its component sets")
     semantic_checks = 0
     if verify_zebra:
-        from minibench.datasets.zebra.validation import verify_record
+        from gambitbench.datasets.zebra.validation import verify_record
         for key in ("zebra_direct", "zebra_codebook", "zebra_history", "zebra_counterfactual"):
             for record in rows[key]:
                 proof = verify_record(record)

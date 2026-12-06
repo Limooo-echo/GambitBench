@@ -7,18 +7,18 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from minibench.agents.passthrough import PassthroughAgent
-from minibench.agents.direct import DirectAgent
-from minibench.core.agent import ReasoningConfig
-from minibench.datasets.zebra.dataset import zebra_task_from_dict
-from minibench.datasets.zebra.evaluation import (
+from gambitbench.agents.passthrough import PassthroughAgent
+from gambitbench.agents.direct import DirectAgent
+from gambitbench.core.agent import ReasoningConfig
+from gambitbench.datasets.zebra.dataset import zebra_task_from_dict
+from gambitbench.datasets.zebra.evaluation import (
     evaluate_zebra_tasks,
     summarize_zebra,
     zebra_result_from_dict,
 )
-from minibench.datasets.zebra.state_validation import initial_candidate_state
-from minibench.datasets.zebra.validation import ValidationError
-from minibench.factory.providers import OpenAICompatibleClient
+from gambitbench.datasets.zebra.state_validation import initial_candidate_state
+from gambitbench.datasets.zebra.validation import ValidationError
+from gambitbench.factory.providers import OpenAICompatibleClient
 
 
 def history_task():
@@ -193,7 +193,7 @@ class ZebraHistoryProTests(unittest.TestCase):
         self.assertEqual(result.history_trace[1]["decision"], "accept")
 
     def test_plain_gold_audit_does_not_require_solver(self):
-        with patch("minibench.datasets.zebra.evaluation.PrefixStateValidator", side_effect=RuntimeError("missing z3")):
+        with patch("gambitbench.datasets.zebra.evaluation.PrefixStateValidator", side_effect=RuntimeError("missing z3")):
             result, _ = self.run_mode("incremental_state", [self.wrong, self.initial])
         self.assertEqual(result.history_trace[0]["validation"]["status"], "not_checked")
         self.assertTrue(result.history_trace[0]["elimination_audit"]["gold_excluded"])
@@ -201,7 +201,7 @@ class ZebraHistoryProTests(unittest.TestCase):
 
     def test_unknown_verification_keeps_old_state_and_distinct_reason(self):
         unknown = {"status": "solver_unknown", "accepted": False, "reason": "timeout", "phase": "entailment"}
-        with patch("minibench.datasets.zebra.evaluation.PrefixStateValidator") as validator:
+        with patch("gambitbench.datasets.zebra.evaluation.PrefixStateValidator") as validator:
             validator.return_value.validate.return_value = unknown
             result, agent = self.run_mode("incremental_state_pro", [self.safe])
         self.assertEqual(len(agent.calls), 3)
@@ -221,7 +221,7 @@ class ZebraHistoryProTests(unittest.TestCase):
 
     def test_missing_solver_stops_before_even_deferred_model_calls(self):
         agent = ProposalAgent([self.initial])
-        with patch("minibench.datasets.zebra.evaluation.PrefixStateValidator", side_effect=RuntimeError("missing z3")):
+        with patch("gambitbench.datasets.zebra.evaluation.PrefixStateValidator", side_effect=RuntimeError("missing z3")):
             with self.assertRaisesRegex(RuntimeError, "missing z3"):
                 evaluate_zebra_tasks([self.task], agent)
         self.assertEqual(agent.calls, [])
@@ -263,7 +263,7 @@ class ZebraHistoryProTests(unittest.TestCase):
             completion_response(final_output()),
         ]
         with patch.dict(os.environ, {"ZEBRA_TEST_API_KEY": "offline-test-only"}), patch(
-            "minibench.factory.providers.urllib.request.urlopen", side_effect=responses,
+            "gambitbench.factory.providers.urllib.request.urlopen", side_effect=responses,
         ) as request:
             result = evaluate_zebra_tasks(
                 [self.task], PassthroughAgent(client), memory_modes=("incremental_state_pro",),
@@ -283,7 +283,7 @@ class ZebraHistoryProTests(unittest.TestCase):
                     completion_response(empty_content),
                 ]
                 with patch.dict(os.environ, {"ZEBRA_TEST_API_KEY": "offline-test-only"}), patch(
-                    "minibench.factory.providers.urllib.request.urlopen", side_effect=responses,
+                    "gambitbench.factory.providers.urllib.request.urlopen", side_effect=responses,
                 ) as request:
                     result = evaluate_zebra_tasks(
                         [self.task], PassthroughAgent(client), memory_modes=("incremental_state",),
@@ -300,7 +300,7 @@ class ZebraHistoryProTests(unittest.TestCase):
     def test_transport_failure_still_stops_and_restores_client_policy(self):
         client = self.real_client()
         with patch.dict(os.environ, {"ZEBRA_TEST_API_KEY": "offline-test-only"}), patch(
-            "minibench.factory.providers.urllib.request.urlopen", side_effect=URLError("offline failure"),
+            "gambitbench.factory.providers.urllib.request.urlopen", side_effect=URLError("offline failure"),
         ) as request:
             with self.assertRaisesRegex(RuntimeError, "offline failure"):
                 evaluate_zebra_tasks([self.task], PassthroughAgent(client), memory_modes=("incremental_state",))
@@ -317,7 +317,7 @@ class ZebraHistoryProTests(unittest.TestCase):
         ]
         agent = DirectAgent(client, ReasoningConfig(max_format_repairs=0))
         with patch.dict(os.environ, {"ZEBRA_TEST_API_KEY": "offline-test-only"}), patch(
-            "minibench.factory.providers.urllib.request.urlopen", side_effect=responses,
+            "gambitbench.factory.providers.urllib.request.urlopen", side_effect=responses,
         ) as request:
             result = evaluate_zebra_tasks(
                 [self.task], agent, memory_modes=("incremental_state_pro",),

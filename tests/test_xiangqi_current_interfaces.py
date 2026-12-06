@@ -7,11 +7,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from minibench.cli import build_parser
-from minibench.datasets.xiangqi.dataset import load_xiangqi_tasks, xiangqi_task_from_dict
-from minibench.datasets.xiangqi.runtime import validate_evaluation_config
-from minibench.datasets.xiangqi.schema import FAMILY_PATHS, load_records, runtime_dict
-from minibench.factory.config import (
+from gambitbench.cli import build_parser
+from gambitbench.datasets.xiangqi.dataset import load_xiangqi_tasks, xiangqi_task_from_dict
+from gambitbench.datasets.xiangqi.runtime import validate_evaluation_config
+from gambitbench.datasets.xiangqi.schema import FAMILY_PATHS, load_records, runtime_dict
+from gambitbench.factory.config import (
     compose_experiment_config,
     validate_experiment_config,
 )
