@@ -38,7 +38,7 @@ class _BaseXiangqiTask(BenchmarkTask):
     game = "xiangqi"
     frozen_selection = True
     resumable = True
-    extra_allowed_artifacts = frozenset({"selected_tasks.jsonl", "run_metadata.json"})
+    extra_allowed_artifacts = frozenset({"selected_tasks.jsonl", "run_metadata.json", "outcome_labels.jsonl", "legality_diagnostics.jsonl"})
     use_task_objects: bool = True
 
     def validate_evaluation_config(
@@ -169,6 +169,7 @@ class _BaseXiangqiTask(BenchmarkTask):
         config: Mapping[str, Any],
         data_path: Path,
     ) -> None:
+        self._run_dir = run_dir
         selected_path = self._write_selected_tasks(run_dir, tasks, data_path)
         self._write_run_metadata(run_dir, config, data_path, selected_path)
 
@@ -234,7 +235,7 @@ class _BaseXiangqiTask(BenchmarkTask):
         metadata: dict[str, Any] = {
             "family": self.family,
             "protocol": {
-                "version": "xiangqi-reasoning-v2",
+                "version": (config.get("task") or {}).get("prompt_version", "xiangqi-reviewed-v3"),
                 "evaluation": plain_value(config.get("evaluation") or {}),
             },
             "schema_version": SCHEMA_VERSION,
@@ -297,444 +298,227 @@ class _BaseXiangqiTask(BenchmarkTask):
             metadata["pikafish"] = None
         atomic_write_json(run_dir / "run_metadata.json", metadata)
 
+    def _summary_artifacts(self, results):
+        directory = getattr(self, "_run_dir", None)
+        if directory is None:
+            return
+        from gambitbench.datasets.xiangqi.legality_diagnostics import classify_legality
+        rows = [self.serialize_result(result) for result in results]
+        for filename, values in (
+            ("outcome_labels.jsonl", [
+                {"task_id": self.result_key(row)[0], "mode": self.result_key(row)[1],
+                 **row.get("outcome_labels", {})} for row in rows]),
+            ("legality_diagnostics.jsonl", [classify_legality(row, self.family) for row in rows]),
+        ):
+            atomic_write_text(directory / filename, "".join(
+                json.dumps(value, ensure_ascii=False, sort_keys=True) + "\n" for value in values))
+
     def code_fingerprint_paths(self) -> list[Path]:
         root = Path(__file__).resolve().parents[1] / "datasets" / "xiangqi"
-        return sorted(root.rglob("*.py"))
+        return sorted(root.rglob("*.py")) + [Path(__file__).resolve(), Path(__file__).resolve().parents[1] / "core" / "prompts.py"]
+
+
+
+def _decision_options(config: Mapping[str, Any]) -> dict[str, Any]:
+    return {"pricing": config.get("pricing"),
+            "final_move_timeout_seconds": config.get("final_move_timeout_seconds", 900.0)}
+
+
+def _engine_options(config: Mapping[str, Any], *, depth: int) -> dict[str, Any]:
+    return {**_decision_options(config), "pikafish_path": config.get("pikafish_path"),
+            "pikafish_depth": int(config.get("pikafish_depth", depth)),
+            "pikafish_timeout": float(config.get("pikafish_timeout", 60.0)),
+            "pikafish_binary_sha256": config.get("pikafish_binary_sha256"),
+            "pikafish_nnue_sha256": config.get("pikafish_nnue_sha256")}
 
 
 @register_task
 class XiangqiMateInOneTask(_BaseXiangqiTask):
     family = "xiangqi-mate-in-one"
     default_data_path = Path("data/xiangqi/mate_in_one/tasks.jsonl")
-    description = "Xiangqi strict mate-in-one tactical reasoning (D3)."
-    use_task_objects = True
-
+    description = "D3: 100 unique-answer text mate-in-one positions paired with M2."
     direct = True
-    rules = False
-    history = False
-    multimodal = False
-    external_engine = True
+    external_engine = False  # Optional diagnostics; the exact local judge scores mate.
 
-    def __init__(self) -> None:
-        from gambitbench.datasets.xiangqi.mate_in_one import MATE_IN_ONE_SYSTEM_PROMPT
-
-        self.system_prompt = MATE_IN_ONE_SYSTEM_PROMPT
+    def __init__(self):
+        from gambitbench.core.prompts import XIANGQI_ONE_MOVE_SYSTEM
+        self.system_prompt = XIANGQI_ONE_MOVE_SYSTEM
         super().__init__()
 
-    def evaluate(
-        self,
-        tasks: list[Any],
-        agent: Agent,
-        evaluation_config: Mapping[str, Any],
-        *,
-        skip_keys: set[WorkKey] | None = None,
-        on_work_item_start: WorkItemStartCallback | None = None,
-        on_result: ResultCallback | None = None,
-    ) -> list[Any]:
+    def evaluate(self, tasks, agent, evaluation_config, *, skip_keys=None,
+                 on_work_item_start=None, on_result=None):
         from gambitbench.datasets.xiangqi.mate_in_one import evaluate_mate_in_one_tasks
+        results = []
+        for task in tasks:
+            key = (extract_task_id(task), "single")
+            if key in (skip_keys or set()):
+                continue
+            if on_work_item_start:
+                on_work_item_start(key)
+            results.extend(evaluate_mate_in_one_tasks([task], agent, on_result=on_result,
+                            **_engine_options(evaluation_config, depth=8)))
+        return results
 
-        remaining = [
-            t for t in tasks if not skip_keys or (extract_task_id(t), "single") not in skip_keys
-        ]
-        if not remaining:
-            return []
-        return evaluate_mate_in_one_tasks(
-            remaining,
-            agent,
-            on_result=on_result,
-            pikafish_path=evaluation_config.get("pikafish_path"),
-            pikafish_binary_sha256=evaluation_config.get("pikafish_binary_sha256"),
-            pikafish_nnue_sha256=evaluation_config.get("pikafish_nnue_sha256"),
-            pikafish_depth=int(evaluation_config.get("pikafish_depth", 8)),
-            pikafish_timeout=float(evaluation_config.get("pikafish_timeout", 60.0)),
-        )
-
-    def result_key(self, result: Any) -> WorkKey:
-        tid = result["task_id"] if isinstance(result, Mapping) else result.task_id
-        return (str(tid), "single")
-
-    def deserialize_result(
-        self,
-        raw: dict[str, Any],
-        *,
-        tasks_by_id: Mapping[str, Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> Any:
+    def deserialize_result(self, raw, *, tasks_by_id, evaluation_config):
         from gambitbench.datasets.xiangqi.mate_in_one import MateInOneResult
-
         return MateInOneResult(**raw)
 
-    def summarize(
-        self,
-        results: list[Any],
-        *,
-        planned_total: int | None = None,
-        run_status: str = "completed",
-        error: str | None = None,
-    ) -> dict[str, Any]:
+    def summarize(self, results, **kwargs):
         from gambitbench.datasets.xiangqi.mate_in_one import summarize_mate_in_one
-
+        self._summary_artifacts(results)
         return summarize_mate_in_one(results)
-
-    def format_summary_text(
-        self,
-        summary: Mapping[str, Any],
-        *,
-        error: str | None = None,
-    ) -> str:
-        from gambitbench.datasets.xiangqi.runtime import display
-
-        lines = [
-            "Xiangqi Mate-in-One Evaluation",
-            f"Total: {summary['total']} Evaluated: {summary['evaluated']} Missing: {summary['missing']}",
-            f"Primary Mate@1: {display(summary['mate_at_one_rate'], '.1%')}",
-            f"Legality: {display(summary['legality_rate'], '.1%')}",
-        ]
-        if error is not None:
-            lines.append(f"status=interrupted error={error}")
-        return "\n".join(lines) + "\n"
 
 
 @register_task
 class XiangqiRuleVariantsTask(_BaseXiangqiTask):
     family = "xiangqi-rule-variants"
     default_data_path = Path("data/xiangqi/rule_variants/tasks.jsonl")
-    description = "Xiangqi counterfactual rule adaptation under fixed depth-3 oracle (C2)."
+    description = "C2: 100 same-position standard/variant mate-in-one pairs, 25 per 2x2 cell."
     use_task_objects = False
-
-    direct = False
     rules = True
-    history = False
-    multimodal = False
-    external_engine = False
 
-    def __init__(self) -> None:
-        from gambitbench.datasets.xiangqi.rule_variants import SYSTEM_PROMPT
-
-        self.system_prompt = SYSTEM_PROMPT
+    def __init__(self):
+        from gambitbench.core.prompts import XIANGQI_C2_SYSTEM
+        self.system_prompt = XIANGQI_C2_SYSTEM
         super().__init__()
 
-    def evaluate(
-        self,
-        tasks: list[Any],
-        agent: Agent,
-        evaluation_config: Mapping[str, Any],
-        *,
-        skip_keys: set[WorkKey] | None = None,
-        on_work_item_start: WorkItemStartCallback | None = None,
-        on_result: ResultCallback | None = None,
-    ) -> list[Any]:
-        from gambitbench.datasets.xiangqi.rule_variants import evaluate_rule_variant_tasks
+    def validate_evaluation_config(self, evaluation_config):
+        unsupported = set(evaluation_config) - {"horizon_policy", "pricing", "final_move_timeout_seconds"}
+        if unsupported:
+            raise ValueError("unsupported evaluation fields: " + ", ".join(sorted(unsupported)))
+        if evaluation_config.get("horizon_policy", "mate_in_one_2x2") != "mate_in_one_2x2":
+            raise ValueError("C2 requires horizon_policy=mate_in_one_2x2")
+        return super().validate_evaluation_config(evaluation_config)
 
-        remaining = [
-            t for t in tasks if not skip_keys or (extract_task_id(t), "single") not in skip_keys
-        ]
-        if not remaining:
-            return []
-        return evaluate_rule_variant_tasks(
-            remaining,
-            agent,
-            on_result=on_result,
-            oracle_depth=int(evaluation_config.get("oracle_depth", 3)),
-        )
+    def select_tasks(self, tasks, task_config, evaluation_config, data_path):
+        from gambitbench.datasets.xiangqi.c2_one_move import preflight_records
+        selected = super().select_tasks(tasks, task_config, evaluation_config, data_path)
+        preflight_records(selected)
+        return selected
 
-    def result_key(self, result: Any) -> WorkKey:
-        tid = result["id"] if isinstance(result, Mapping) else result.id
-        return (str(tid), "single")
+    def evaluate(self, tasks, agent, evaluation_config, *, skip_keys=None,
+                 on_work_item_start=None, on_result=None):
+        from gambitbench.datasets.xiangqi.c2_one_move import evaluate, preflight_records
+        preflight_records(tasks)
+        results = []
+        for task in tasks:
+            key = (task["id"], "single")
+            if key in (skip_keys or set()):
+                continue
+            if on_work_item_start:
+                on_work_item_start(key)
+            result = evaluate(task, agent, **_decision_options(evaluation_config))
+            results.append(result)
+            if on_result:
+                on_result(result)
+        return results
 
-    def deserialize_result(
-        self,
-        raw: dict[str, Any],
-        *,
-        tasks_by_id: Mapping[str, Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> Any:
-        from gambitbench.datasets.xiangqi.rule_variants import RuleVariantResult
+    def deserialize_result(self, raw, *, tasks_by_id, evaluation_config):
+        from gambitbench.datasets.xiangqi.c2_one_move import OneMoveResult
+        return OneMoveResult(**raw)
 
-        return RuleVariantResult(**raw)
-
-    def summarize(
-        self,
-        results: list[Any],
-        *,
-        planned_total: int | None = None,
-        run_status: str = "completed",
-        error: str | None = None,
-    ) -> dict[str, Any]:
-        from gambitbench.datasets.xiangqi.rule_variants import summarize_rule_variants
-
-        summary = summarize_rule_variants(results)
-        summary["by_ruleset"] = {
-            ruleset: summarize_rule_variants([r for r in results if r.ruleset == ruleset])
-            for ruleset in sorted({r.ruleset for r in results})
-        }
-        return summary
-
-    def format_summary_text(
-        self,
-        summary: Mapping[str, Any],
-        *,
-        error: str | None = None,
-    ) -> str:
-        from gambitbench.datasets.xiangqi.runtime import display
-
-        lines = [
-            "Xiangqi Rule Variants Evaluation",
-            f"Total: {summary['total']} Missing: {summary['missing']}",
-        ]
-        for group, values in summary.get("by_ruleset", {}).items():
-            lines.append(
-                f"{group}: success={display(values['success_rate'], '.1%')} "
-                f"utility_regret={display(values['mean_utility_regret'])}"
-            )
-        if error is not None:
-            lines.append(f"status=interrupted error={error}")
-        return "\n".join(lines) + "\n"
+    def summarize(self, results, **kwargs):
+        from gambitbench.datasets.xiangqi.c2_one_move import summarize
+        self._summary_artifacts(results)
+        return summarize(results)
 
 
 @register_task
 class XiangqiHistoryTask(_BaseXiangqiTask):
     family = "xiangqi-history"
     default_data_path = Path("data/xiangqi/history/tasks.jsonl")
-    description = "Xiangqi multi-turn endgame checkmate tracking move history vs Pikafish (H2)."
-    use_task_objects = True
-
-    direct = False
-    rules = False
+    description = "H2: 100 shortest-mate positions, full-state versus one-round lagged reconstruction."
     history = True
-    multimodal = False
-    external_engine = True
 
-    def __init__(self) -> None:
-        from gambitbench.datasets.xiangqi.history import HISTORY_SYSTEM_PROMPT
-
-        self.system_prompt = HISTORY_SYSTEM_PROMPT
+    def __init__(self):
+        from gambitbench.core.prompts import XIANGQI_H2_SYSTEM
+        self.system_prompt = XIANGQI_H2_SYSTEM
         super().__init__()
 
-    def _selected_modes(self, evaluation_config: Mapping[str, Any]) -> tuple[str, ...]:
-        mode = str(evaluation_config.get("history_mode", "move-history-only"))
-        if mode == "paired":
-            return ("full-state", "move-history-only")
-        return (mode,)
+    def _selected_modes(self, evaluation_config):
+        mode = evaluation_config.get("history_mode", "paired")
+        return ("full-state", "move-history-only") if mode == "paired" else (mode,)
 
-    def requires_message_history(
-        self,
-        tasks: Sequence[Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> bool:
+    def requires_message_history(self, tasks, evaluation_config):
         return "move-history-only" in self._selected_modes(evaluation_config)
 
-    def plan_work_items(
-        self,
-        tasks: Sequence[Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> tuple[WorkKey, ...]:
-        modes = self._selected_modes(evaluation_config)
-        return tuple((extract_task_id(t), m) for t in tasks for m in modes)
+    def select_tasks(self, tasks, task_config, evaluation_config, data_path):
+        from gambitbench.datasets.xiangqi.tree_certificate import preflight_tree_records
+        selected = super().select_tasks(tasks, task_config, evaluation_config, data_path)
+        records = [dict(task) if isinstance(task, Mapping) else
+                   {"id": task.id, "fen": task.fen, "oracle": task.oracle,
+                    "max_plies": task.max_steps, "shortest_proof": task.shortest_proof} for task in selected]
+        preflight_tree_records(records, evaluation_config.get("solution_tree_dir"))
+        return selected
 
-    def evaluate(
-        self,
-        tasks: list[Any],
-        agent: Agent,
-        evaluation_config: Mapping[str, Any],
-        *,
-        skip_keys: set[WorkKey] | None = None,
-        on_work_item_start: WorkItemStartCallback | None = None,
-        on_result: ResultCallback | None = None,
-    ) -> list[Any]:
+    def plan_work_items(self, tasks, evaluation_config):
+        return tuple((extract_task_id(task), mode) for task in tasks
+                     for mode in self._selected_modes(evaluation_config))
+
+    def evaluate(self, tasks, agent, evaluation_config, *, skip_keys=None,
+                 on_work_item_start=None, on_result=None):
         from gambitbench.datasets.xiangqi.history import evaluate_history_tasks
-
-        modes = self._selected_modes(evaluation_config)
-        if not skip_keys:
-            return evaluate_history_tasks(
-                tasks,
-                agent,
-                on_result=on_result,
-                history_mode=str(evaluation_config.get("history_mode", "move-history-only")),
-                pikafish_path=evaluation_config.get("pikafish_path"),
-                pikafish_binary_sha256=evaluation_config.get("pikafish_binary_sha256"),
-                pikafish_nnue_sha256=evaluation_config.get("pikafish_nnue_sha256"),
-                pikafish_depth=int(evaluation_config.get("pikafish_depth", 16)),
-                pikafish_timeout=float(evaluation_config.get("pikafish_timeout", 60.0)),
-            )
-        collected: list[Any] = []
+        results = []
+        options = {**_engine_options(evaluation_config, depth=16),
+                   "solution_tree_dir": evaluation_config.get("solution_tree_dir")}
         for task in tasks:
-            tid = extract_task_id(task)
-            for mode in modes:
-                if (tid, mode) in skip_keys:
+            for mode in self._selected_modes(evaluation_config):
+                key = (extract_task_id(task), mode)
+                if key in (skip_keys or set()):
                     continue
-                collected.extend(
-                    evaluate_history_tasks(
-                        [task],
-                        agent,
-                        on_result=on_result,
-                        history_mode=mode,
-                        pikafish_path=evaluation_config.get("pikafish_path"),
-                        pikafish_binary_sha256=evaluation_config.get("pikafish_binary_sha256"),
-                        pikafish_nnue_sha256=evaluation_config.get("pikafish_nnue_sha256"),
-                        pikafish_depth=int(evaluation_config.get("pikafish_depth", 16)),
-                        pikafish_timeout=float(evaluation_config.get("pikafish_timeout", 60.0)),
-                    )
-                )
-        return collected
+                if on_work_item_start:
+                    on_work_item_start(key)
+                results.extend(evaluate_history_tasks([task], agent, history_mode=mode,
+                                                      on_result=on_result, **options))
+        return results
 
-    def result_key(self, result: Any) -> WorkKey:
-        if isinstance(result, Mapping):
-            return (str(result["task_id"]), str(result["history_mode"]))
-        return (str(result.task_id), str(result.history_mode))
-
-    def deserialize_result(
-        self,
-        raw: dict[str, Any],
-        *,
-        tasks_by_id: Mapping[str, Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> Any:
+    def deserialize_result(self, raw, *, tasks_by_id, evaluation_config):
         from gambitbench.datasets.xiangqi.history import HistoryResult
-
         return HistoryResult(**raw)
 
-    def summarize(
-        self,
-        results: list[Any],
-        *,
-        planned_total: int | None = None,
-        run_status: str = "completed",
-        error: str | None = None,
-    ) -> dict[str, Any]:
+    def summarize(self, results, **kwargs):
         from gambitbench.datasets.xiangqi.history import summarize_history
-
+        self._summary_artifacts(results)
         return summarize_history(results)
-
-    def format_summary_text(
-        self,
-        summary: Mapping[str, Any],
-        *,
-        error: str | None = None,
-    ) -> str:
-        from gambitbench.datasets.xiangqi.runtime import display
-
-        lines = [
-            "Xiangqi History Evaluation",
-            f"Total: {summary['total']} Missing: {summary['missing']}",
-            f"Strict checkmate success: {display(summary['success_rate'], '.1%')}",
-        ]
-        for mode, values in summary.get("by_mode", {}).items():
-            lines.append(
-                f"{mode}: success={display(values['success_rate'], '.1%')} "
-                f"missing={values['missing']}"
-            )
-        if error is not None:
-            lines.append(f"status=interrupted error={error}")
-        return "\n".join(lines) + "\n"
 
 
 @register_task
 class XiangqiMultimodalTask(_BaseXiangqiTask):
     family = "xiangqi-multimodal"
     default_data_path = Path("data/xiangqi/multimodal/tasks.jsonl")
-    description = "Xiangqi paired text vs Chinese/Latin board-image mate-in-one (M2)."
+    description = "M2: the same 100 D3 positions presented as Chinese-piece board images."
     use_task_objects = False
-
-    direct = False
-    rules = False
-    history = False
     multimodal = True
-    external_engine = True
 
-    def _selected_modes(self, evaluation_config: Mapping[str, Any]) -> tuple[str, ...]:
-        modes = evaluation_config.get(
-            "input_modes",
-            ("text", "chinese-piece-image", "latin-piece-image"),
-        )
-        if isinstance(modes, str):
-            modes = tuple(m.strip() for m in modes.split(",") if m.strip())
-        return tuple(str(m) for m in modes)
+    def _selected_modes(self, evaluation_config):
+        return tuple(evaluation_config.get("input_modes", ("chinese-piece-image",)))
 
-    def requires_vision(
-        self,
-        tasks: Sequence[Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> bool:
+    def requires_vision(self, tasks, evaluation_config):
         return any(mode != "text" for mode in self._selected_modes(evaluation_config))
 
-    def plan_work_items(
-        self,
-        tasks: Sequence[Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> tuple[WorkKey, ...]:
-        modes = self._selected_modes(evaluation_config)
-        return tuple((extract_task_id(t), m) for t in tasks for m in modes)
+    def plan_work_items(self, tasks, evaluation_config):
+        return tuple((extract_task_id(task), mode) for task in tasks
+                     for mode in self._selected_modes(evaluation_config))
 
-    def evaluate(
-        self,
-        tasks: list[Any],
-        agent: Agent,
-        evaluation_config: Mapping[str, Any],
-        *,
-        skip_keys: set[WorkKey] | None = None,
-        on_work_item_start: WorkItemStartCallback | None = None,
-        on_result: ResultCallback | None = None,
-    ) -> list[Any]:
+    def evaluate(self, tasks, agent, evaluation_config, *, skip_keys=None,
+                 on_work_item_start=None, on_result=None):
         from gambitbench.datasets.xiangqi.multimodal import evaluate_xiangqi_multimodal_tasks
-
-        modes = self._selected_modes(evaluation_config)
-        common_kwargs = {
-            "pikafish_path": evaluation_config.get("pikafish_path"),
-            "pikafish_binary_sha256": evaluation_config.get("pikafish_binary_sha256"),
-            "pikafish_nnue_sha256": evaluation_config.get("pikafish_nnue_sha256"),
-            "pikafish_depth": int(evaluation_config.get("pikafish_depth", 8)),
-            "pikafish_timeout": float(evaluation_config.get("pikafish_timeout", 60.0)),
-            "verify_with_pikafish": bool(evaluation_config.get("verify_with_pikafish", True)),
-            "step_dir": evaluation_config.get("step_dir"),
-        }
-        if not skip_keys:
-            return evaluate_xiangqi_multimodal_tasks(
-                tasks,
-                agent,
-                on_result=on_result,
-                modes=modes,
-                **common_kwargs,
-            )
-        collected: list[Any] = []
+        results = []
+        options = {**_engine_options(evaluation_config, depth=8),
+                   "verify_with_pikafish": bool(evaluation_config.get("verify_with_pikafish", False)),
+                   "step_dir": evaluation_config.get("step_dir")}
         for task in tasks:
-            tid = extract_task_id(task)
-            pending_modes = tuple(m for m in modes if (tid, m) not in skip_keys)
-            if not pending_modes:
-                continue
-            collected.extend(
-                evaluate_xiangqi_multimodal_tasks(
-                    [task],
-                    agent,
-                    on_result=on_result,
-                    modes=pending_modes,
-                    **common_kwargs,
-                )
-            )
-        return collected
+            for mode in self._selected_modes(evaluation_config):
+                key = (extract_task_id(task), mode)
+                if key in (skip_keys or set()):
+                    continue
+                if on_work_item_start:
+                    on_work_item_start(key)
+                results.extend(evaluate_xiangqi_multimodal_tasks([task], agent, modes=(mode,),
+                                                                on_result=on_result, **options))
+        return results
 
-    def result_key(self, result: Any) -> WorkKey:
-        if isinstance(result, Mapping):
-            return (str(result["task_id"]), str(result["input_mode"]))
-        return (str(result.task_id), str(result.input_mode))
-
-    def deserialize_result(
-        self,
-        raw: dict[str, Any],
-        *,
-        tasks_by_id: Mapping[str, Any],
-        evaluation_config: Mapping[str, Any],
-    ) -> Any:
-        return dict(raw)
-
-    def summarize(
-        self,
-        results: list[Any],
-        *,
-        planned_total: int | None = None,
-        run_status: str = "completed",
-        error: str | None = None,
-    ) -> dict[str, Any]:
+    def summarize(self, results, **kwargs):
         from gambitbench.datasets.xiangqi.multimodal import summarize_xiangqi_multimodal
-
+        self._summary_artifacts(results)
         return summarize_xiangqi_multimodal(results)

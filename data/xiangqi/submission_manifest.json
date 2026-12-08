@@ -1,0 +1,50 @@
+{
+  "version": "gambitbench-xiangqi-reviewed-20261208",
+  "schema_version": 2,
+  "base_positions": 400,
+  "stored_records": 500,
+  "evaluation_conditions": 600,
+  "model_calls": 0,
+  "datasets": {
+    "d3": {
+      "path": "data/xiangqi/mate_in_one/tasks.jsonl",
+      "sha256": "fa26a3c1987d0defb7eb1c1e59238ae990d656b8293cb53466160dc37c08ce2b",
+      "source_sha256": "fa26a3c1987d0defb7eb1c1e59238ae990d656b8293cb53466160dc37c08ce2b",
+      "previous_main_sha256": "f4edbfb1a4eadf88e1ee4bfc0e0d6e800bd7bcf211dc022881282e86646e8f1e",
+      "record_count": 100,
+      "base_positions": 100,
+      "condition_count": 100,
+      "source_path": "data/xiangqi/mate_in_one/tasks.jsonl"
+    },
+    "h2": {
+      "path": "data/xiangqi/history/tasks.jsonl",
+      "sha256": "4f40419611ab1c8fe87c7f8e9769e6536dad3e790bf61ad6cac16717cdfa99a8",
+      "source_sha256": "4f40419611ab1c8fe87c7f8e9769e6536dad3e790bf61ad6cac16717cdfa99a8",
+      "previous_main_sha256": "228610b9a1a5cb7e8604cd420d353d76dd30d7b3b2258bc7adc49f18e7259b74",
+      "record_count": 100,
+      "base_positions": 100,
+      "condition_count": 200,
+      "source_path": "data/xiangqi/history/tasks.jsonl"
+    },
+    "c2": {
+      "path": "data/xiangqi/rule_variants/tasks.jsonl",
+      "sha256": "3216e47167cfdd049af75a2a061ff712824b908f0189db582f948612c92d314e",
+      "source_sha256": "3216e47167cfdd049af75a2a061ff712824b908f0189db582f948612c92d314e",
+      "previous_main_sha256": "dd1cc29e88b0faf763968c5decd2d11d940e89cb32088ccae03fee209ac06924",
+      "record_count": 200,
+      "base_positions": 100,
+      "condition_count": 200,
+      "source_path": "data/xiangqi/rule_variants/mate_in_one_2x2.jsonl"
+    },
+    "m2": {
+      "path": "data/xiangqi/multimodal/tasks.jsonl",
+      "sha256": "e3d8801362d6020c15cbc6dc29250e7208da812d4b9992f732f8493917456459",
+      "source_sha256": "e3d8801362d6020c15cbc6dc29250e7208da812d4b9992f732f8493917456459",
+      "previous_main_sha256": "0efe16c4e0ca4e3a6a71642cbde392e926785ed274e5a7f5712b90b3736c405e",
+      "record_count": 100,
+      "base_positions": 100,
+      "condition_count": 100,
+      "source_path": "data/xiangqi/multimodal/tasks.jsonl"
+    }
+  }
+}

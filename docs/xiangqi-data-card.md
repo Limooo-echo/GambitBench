@@ -1,192 +1,129 @@
-# Xiangqi reasoning release r1
+# Reviewed Xiangqi data and evaluation interface
 
-Release: `xiangqi-2026-09-19-r1`. Runtime protocol: `xiangqi-reasoning-v2`.
-The four families and schema version 2 are retained. This benchmark compares
-registered Agent architectures **within the same base-model profile**.
+This revision imports the previously reviewed D3, H2, C2 and M2 datasets into
+GambitBench's declarative tasks, layered `config/tasks/` presets and shared
+`core/prompts.py`. It does not regenerate or replace any selected position.
+Byte-for-byte source SHA-256 values and previous-main hashes are recorded in
+`data/xiangqi/submission_manifest.json`.
 
-| Task | Input / action | Success | Main score |
-|---|---|---|---|
-| D3 | Complete text board; one freely generated UCI move | Legal strict mate in one; every mating move accepted | D; easy/medium/hard equally weighted |
-| C2 | Same board with standard or one of three rule cards; one free move | Legal maximum utility at exactly three plies | R; three nonstandard rule groups equally weighted |
-| H2 | Paired full current board / initial board plus complete move history | Strict checkmate within the task horizon against fixed Pikafish | H; history-only, reference-distance bands equally weighted |
-| M2 | Paired text / Chinese-piece image / Latin-piece image | Same exact mate-in-one criterion as D3 | V; the two image modes weighted one half each |
+## Counts, identity and difficulty
 
-Every Xiangqi item remains `s=Y, P=0`. Xiangqi task weights within D/R/H/V are
-0.20/0.35/0.20/0.35. Standard-rule, full-state and text controls explain differences;
-they do not enter the corresponding R/H/V main scores. Existing process scores,
-legality, CP loss and utility regret are diagnostics. The radar represents an Agent
-architecture, grouped by base model. Tokens, model calls and elapsed time accompany
-ability scores. Unknown token usage for a known call stays in the coverage denominator.
+| Track | Base positions | Stored records | Conditions | Formal preset |
+|---|---:|---:|---:|---|
+| D3 | 100 | 100 | 100 | `xiangqi_direct` |
+| H2 | 100 | 100 | 200 | `xiangqi_history` |
+| C2 | 100 | 200 | 200 | `xiangqi_rules` |
+| M2 | 100 | 100 | 100 | `xiangqi_multimodal` |
+| Total | 400 | 500 | 600 | |
 
-## Coordinates and rules
+D3/M2 have 34 easy, 33 medium and 33 hard cases. M2 `source_task_id` identifies
+the corresponding D3 row; FEN, moving side, one-move gold set and difficulty
+agree for all 100 pairs. H2 has 50 short and 50 medium shortest-mate positions.
+C2 is stratified by the two binary mate-existence labels, not by the old
+multi-move distance: each of 00/01/10/11 contains 25 independent paired boards.
+Its `design_stratum` and `focus_ruleset` identify one of the three variants.
+The 25 both-positive pairs each have a unique but different mate under each
+rule. Complete legal and mating sets are enumerated under both rule systems.
 
-Files a–i run from Red's left to right; rank 0 is Red's home side. FEN lists ranks
-9 down to 0, uppercase Red and lowercase Black. `w` means Red to move. An answer
-is a JSON object such as `{"move":"a0a1"}`; no candidate list, board transcription
-or explanation is requested.
+Records use schema v2, the canonical family names, normalized tags and one FEN.
+The loader checks active side, both generals, structural legality, metadata and
+gold-answer consistency. There is no persisted duplicate 10×9 board.
+`runtime_dict()` derives that board for evaluators. FENs are in standard
+top-to-bottom rank order; UCI coordinates remain a0–i9 from Red's side.
 
-The variants change only these rules:
+## Prompt and model-facing interface
 
-- Horse: ignore the blocking horse leg.
-- Chariot: a destination in files d/e/f is forbidden (crossing these files is allowed).
-- Soldier: a backward step is allowed only while **currently** across the river
-  (Red ranks 5–9, Black ranks 0–4). Once back on its own half, backward and sideways
-  movement are forbidden again.
+The public prompt factories are documented with generated examples in
+[`xiangqi-prompts.md`](xiangqi-prompts.md). D3 and M2 share system language and
+the `pieces` + `move` answer contract. H2 both arms also transcribe the true
+current board. Full-state receives that board. Lagged-state receives a fresh
+two-message request containing the true board before the previous Agent move
+and only the previous Agent move/opponent reply, in that order. No accumulated
+conversation or model-reconstructed board becomes authoritative state.
+An inaccurate reconstruction is scored separately; a move legal on the true
+board can still continue. An illegal submitted move ends the episode.
 
-Own palace, advisor/elephant locations, piece counts, non-facing generals and
-side-to-move consistency are checked before accepting positions. The player who
-just moved cannot already be checked under the active rule. A checked player to
-move may legally be required to evade check. Structural constraints alone do not
-prove reachability from the standard opening.
+C2 receives only the current board, side and active rule card. It never receives
+its cell, the other rule's solutions, legal-move lists, oracle answers or tree
+nodes. It independently answers once for standard and once for the specified
+variant. No mate must be explicitly reported as `{"move":"NO_MATE_IN_ONE"}`.
+Coordinates, the piece alphabet and rule reminders are supplied in every task.
+M2 has an attached Chinese-piece image and does not include board text/FEN or
+the piece-coordinate list in its textual input. Images are rendered on demand
+by the versioned renderer from the frozen FEN, using the bundled font.
 
-Checkmate and stalemate are distinct terminal types. Both lose for the side to
-move in Xiangqi search; only actual checkmate completes D3/H2/M2. Capturing a
-missing general is not a substitute for strict checkmate.
+The shared Agent prompt version remains `v2`; the domain versions are:
+`xiangqi-paired-one-move-v3` (D3/M2), `xiangqi-shortest-tree-strict-n-v2` (H2),
+and `xiangqi-c2-one-move-2x2-v1` (C2). These are distinct metadata fields.
+Planning and final-stage builders preserve the same original task and append
+unverified planning notes only to the final-stage user input. They construct
+messages; they do not themselves change native-thinking settings or enforce
+provider token caps. The configured Agent/provider owns request budgets.
+This data/prompt migration does not silently install a new cloud scheduler or
+change the other games' transport or Agent algorithms.
 
-## Data and independent verification
+## Evaluation and failure semantics
 
-Each family contains 250 records. D3 keeps the original 250 valid positions and
-re-enumerates every mating move. Difficulty remains 80 easy / 85 medium / 85 hard;
-its structural index uses choice pressure .50, checking near misses .30 and state
-load .20. M2 is derived one-to-one from these records, with identical boards,
-answers, source IDs and difficulty. Legacy D3 lacked upstream per-position
-provenance; that limitation is retained rather than invented.
+- D3/M2 use the exact legal one-move mating set, not one preferred oracle move.
+- H2 follows the certified shortest-strategy DAG for the defender when on-tree.
+  The total attacker-move horizon is fixed from the initial position and never
+  resets after a deviation. Pikafish is required only if the configured fallback
+  is reached; absent fallback is an infrastructure error, not a fabricated loss.
+- C2 checks each submitted coordinate move under both rule systems and records
+  `standard_legal`, `variant_legal`, `standard_mate`, `variant_mate` and
+  `rule_related_illegal`. Correct no-mate answers have legality NA.
+- A decision has a 900-second local final-move deadline, configured per task.
+  Known model format failures and decision timeouts are scored failures.
+  Provider/engine/infrastructure failures retain `status=error` and remain
+  missing observations. Paid calls are not made by the offline validation tools.
+- Episode legality, move legality, board reconstruction, checkmate and strict
+  joint success are distinct. Reconstruction errors do not replace true state.
+  Unknown/not-applicable per-item labels are `"NA"`; empty aggregate denominators
+  are `null`. Unknown token usage and unconfigured prices are not zero.
 
-C2 is rebuilt from legal PGN replay in CCPD revision
-`368a47a947773dd8692c026e286dd19b6277b993`. It contains 60 paired scenarios (20 per
-focus rule), each under all four conditions, plus 10 standard controls. Cross-scenario
-boards are unique. The generation seed is 20260831; search depth is 3. Every paired
-condition must have a unique best move separated by at least .5, and the focus rule
-must change the standard best move. Failure to meet the quota produces a shortage
-report and no releasable dataset. The r1 candidate pool is the first 2,000 sorted
-PGN files, up to 1,000 tail plies, Red to move, at most 18 pieces. The complete pool
-hash and scan counts are in `data/xiangqi/rule_variants/generation_report.json`.
+The native C2 summary publishes paired accuracy, per-condition mate/no-mate
+accuracy, and legality with explicit numerators and denominators. Other tracks
+publish their task-specific quality labels and resource observations. Raw
+predictions preserve failure reasons and are suitable for legality diagnostics.
 
-C2 utility preserves the existing design: Red material minus Black material;
-general 10000, advisor 2, elephant 2, horse 4, chariot 9, cannon 4.5, soldier 1.
-Checking Black adds 1 and checking Red subtracts 1. Terminal win/loss is ±10000,
-including stalemate at the search horizon. Unused legacy local-goal rules retain
-an agent-signed 5000 bonus. Root values always use Red's perspective; Black
-minimizes them. All equally best moves within absolute tolerance `1e-6` pass.
-This is fixed-depth tactical rule application, not unlimited-depth global optimality.
+## Configuration and reproducibility
 
-H2 keeps 80 short (reference mate in 2–3 moves), 80 medium (4–5), and 90 long (6–12),
-with unique source games. Every accepted position stores complete depth-16 and
-depth-20 reference routes, requested and actual search depth, score and independent
-replay evidence. Both routes must actually end in strict checkmate, with no illegal
-move, truncation, early termination, repetition, engine error or stalemate.
-`max_plies = 2 * reference_mate_moves + 1`. These are **engine reference distances**;
-two routes do not prove a shortest forced mate or cover all legal defences. Runtime
-results measure performance against the registered fixed opponent only.
-
-Standard legal move sets are checked against pinned `cchess==1.25.5`, after
-hand-specified interface calibration (self-check/facing generals, cannon screen,
-checkmate/stalemate). `reference.py` implements independent movement, attack and
-search logic without calling `VariantBoard` movement/check methods. C2 compares
-all root utilities against its exhaustive depth-three search. D3/M2 independently
-enumerate complete answer sets. Any rule disagreement blocks release.
-
-## Runtime and evidence
-
-Pikafish uses `Threads=1`, `Hash=128` MB and clears hash for every independent
-analysis. Formal and smoke H2 use depth 16; D3/M2 diagnostics use depth 8. H2 dataset
-validation uses 16 and 20. Timeouts are failure limits, not a time-based search budget.
-The r1 local validation uses the official Pikafish 2026-09-06 Windows universal
-binary through WSL and its accompanying NNUE. Exact binary/NNUE hashes, source
-revision and settings are recorded in provenance and run metadata. Supply the same
-artifacts via `PIKAFISH_PATH` / `PIKAFISH_EVAL_FILE` to reproduce the opponent.
-
-Text and image conditions use the same architecture generation parameters and
-answer opportunities. Evaluators add no model retry; transport retries remain in
-the provider, while the architecture's registered sampling/reasoning/format repair
-is unchanged and charged to its recorded cost. Every task/mode initializes fresh
-board and conversation state. H2 history-only requires `generate_messages` with
-the full conversation; unsupported agents receive an explicit configuration error.
-
-| Status | Meaning | Main score |
-|---|---|---|
-| `ok` | Judged legal answer; goal may succeed or fail | 1 or 0 from goal |
-| `invalid` | Returned but unparseable or illegal answer, including failed format repair | 0 |
-| `error` | API/transport, configuration, judge or necessary opponent failure | null / missing |
-
-An optional diagnostic-engine error leaves CP unavailable and does not erase a
-precisely judged outcome. Full answers, all actions, structured error stage/reason,
-termination and model usage are retained. Selected tasks, configuration, versions
-and fingerprints are saved before calls; each result is fsynced. Interrupted runs
-retain prior results and same-name runs cannot overwrite them. Old results without
-error evidence cannot have a missing/incorrect distinction reconstructed retroactively.
-
-History/image gaps measure a change in task success under changed information.
-The output does not separately measure memory accuracy or image recognition accuracy.
-
-## Frozen experiments and reproduction
-
-`data/xiangqi/evaluation_samples/manifest.json` freezes the actual records and hashes
-for every architecture. Smoke: D3/H2/M2 six positions each, C2 three scenarios;
-48 observations total. Formal: D3/H2/M2 30 each, C2 ten scenarios; 220 observations.
-D3/M2 share the exact selected source positions. H2 evaluates both information
-modes; M2 all three representations. Architecture default configurations must be
-registered with their actual model profile and reused consistently.
-
-From the repository root, with the Xiangqi generation dependencies installed:
+All four presets retain the repository's existing layout: `default_agent`,
+`default_provider`, `token_defaults`, `task` and `evaluation`. Formal and smoke
+rosters have pinned hashes and must match the canonical source records. Formal
+uses all 100 base positions; smoke is an explicitly documented subset, rather
+than a separate held-out evaluation set. C2 smoke includes four complete pairs.
+The default M2 roster has only `chinese-piece-image`; no extra text/Latin arm is
+silently added. C2 does not accept multi-move tree/search options.
 
 ```bash
-python tools/data/annotate_xiangqi_d3.py --in-place
-python tools/data/build_xiangqi_m2_from_d3.py --d3 data/xiangqi/mate_in_one/tasks.jsonl --output data/xiangqi/multimodal/tasks.jsonl
-python tools/data/build_xiangqi_c2.py --candidates data/xiangqi/rule_variants/candidates.json --output data/xiangqi/rule_variants/tasks.jsonl
-python tools/data/freeze_xiangqi_evaluation.py
-mkdir -p output/xiangqi-checks
-python tools/data/validate_xiangqi_data.py --workers 4 --output output/xiangqi-checks/independent-validation.json
-python tools/data/audit_xiangqi_release.py --technical --validation-report output/xiangqi-checks/independent-validation.json --output output/xiangqi-checks/release-audit.json
-python -m unittest discover -s tests
-python tools/data/accept_xiangqi_protocol.py --output-dir output/acceptance/new-check --pikafish-path "$PIKAFISH_PATH"
-gambitbench run --task xiangqi_direct --smoke --dry-run
+gambitbench run --task xiangqi_direct --agent direct --provider deepseek --dry-run
+gambitbench run --task xiangqi_history --agent direct --provider deepseek --smoke --dry-run
+gambitbench run --task xiangqi_rules --agent direct --provider deepseek --smoke --dry-run
+gambitbench run --task xiangqi_multimodal --agent direct --provider qwen --smoke --dry-run
+python tools/data/audit_xiangqi_release.py --technical --output /tmp/xiangqi-audit.json
+python tools/data/audit_xiangqi_c2_one_move.py --output /tmp/c2-audit.json
+python tools/data/verify_xiangqi_solution_trees.py --families h2 --workers 4
+python tools/data/export_xiangqi_prompts.py --output /tmp/xiangqi-prompts.md
 ```
 
-The acceptance script uses deterministic/scripted agents and a real local engine;
-it makes no language-model request. `--dry-run` likewise makes no paid call.
-To run a real model later, omit `--dry-run` and choose a provider/agent preset. No
-real model ranking is required to accept this repair.
+Install `.[xiangqi-generation]` for the independent cchess 1.25.5 checks.
+H2 certificates bind the exact dataset, every tree and the verifier code hashes;
+copying an old report across a namespace/code change is insufficient. Re-run
+verification if a bound verifier changes. The old candidate generators target
+earlier corpus designs and must not overwrite this reviewed release. Any future
+replacement requires new evidence and a new pinned roster.
 
-To rebuild C2 candidates from the fixed downloaded CCPD source:
+## Evidence and limits
 
-```bash
-python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/c2-positions.jsonl --tail-plies 1000 --max-games 2000
-python tools/data/generate_xiangqi_c2_candidates.py --positions tmp/c2-positions.jsonl --source "$CCPD_ROOT" --output tmp/c2-candidates.json --report tmp/c2-generation.json --seed 20260831 --workers 6 --max-pieces 18
-```
-
-The 48 source PGNs used by C2 are archived byte-for-byte under
-`data/xiangqi/sources/ccpd/`, with their fixed revision and SHA-256 manifest. The
-independent gate replays their source prefixes and checks all transitions.
-
-Rebuild H2 after D3 and C2, from the same fixed CCPD revision (wait for each
-extraction to finish). A matching checkpoint can reuse completed engine certificates:
-
-```bash
-python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-focused.jsonl --include-subdir Dataset/殺局_殺法_練習題 --include-subdir Dataset/殘局 --tail-plies 32
-python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-fullgame.jsonl --include-subdir Dataset/全盤戰術 --include-subdir Dataset/中局 --tail-plies 48
-python tools/data/build_xiangqi_h2.py --existing data/xiangqi/history/tasks.jsonl --pool tmp/ccpd-h2-focused.jsonl --pool tmp/ccpd-h2-fullgame.jsonl --source-root "$CCPD_ROOT" --output data/xiangqi/history/tasks.jsonl --report data/xiangqi/history/validation_report.json --checkpoint tmp/h2-validation.checkpoint.jsonl --workers 8 --seed 20260919 --depth-a 16 --depth-b 20 --timeout 120 --pikafish "$PIKAFISH_PATH"
-```
-
-H2 excludes current D3/C2 FENs by default, records the excluded dataset hashes,
-and verifies those inputs did not change during selection. Different PGN filenames
-do not imply different positions. The final gate also rejects unintended cross-family
-FEN overlap; only the planned D3/M2 pairing is allowed.
-
-The generator checkpoints atomically. Resume requires matching input/config/code
-hashes; code changes require explicit `--revalidate-resume`. H2's exact generation
-configuration, pools, rejected old IDs and both engine routes are in its validation
-report; `python tools/data/build_xiangqi_h2.py --help` documents rebuilding with a new
-checkpoint. The original 2026-08-31 files are preserved under `data/xiangqi/legacy/`.
-Archived files and repair manifests are historical evidence, not runtime inputs.
-Old migration and repair-ledger generators have been removed. Changed boards or
-goals (including H2 half-move limits) receive new IDs; no old answer is attached to
-a replacement board. `data/xiangqi/repair_manifest.json` records retained, retired
-and added IDs with per-task retirement reasons and immutable old-file hashes.
-
-`config/scoring/manifest.example.yaml` uses current data and frozen selections.
-Only current-schema configurations are supported. Empty `runs` means
-missing evaluations and does not create a ranking. The strict external provenance
-audit additionally reports the repository's still-undeclared top-level licence;
-this repair does not choose a licence. Public CCPD may overlap training data, and
-local validation cannot establish contamination absence.
+The C2 audit compares the production judge, independent reference rules and the
+previous full-width one-ply verifier; standard rules additionally use calibrated
+cchess. It checks every legal first move and every defensive reply. The release
+audit independently enumerates D3/M2 one-move solutions, checks all C2 pairings
+and validates H2 tree certificates. No LLM judges or new model trials are used.
+The certification concerns finite-horizon chess rules, not complete historical
+reachability or official long-check/chase adjudication. Constructed C2 positions
+have structural validity, not an asserted legal history from the initial setup.
+Difficulty proportions and 2×2 strata are benchmark design choices, not natural
+prevalence estimates. Source licensing/provenance limits remain disclosed in
+`data/xiangqi/provenance.json` and the preserved source notices.

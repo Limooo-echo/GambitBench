@@ -74,11 +74,10 @@ class CurrentInterfaceTests(unittest.TestCase):
                 task="xiangqi_direct",
                 eval_overrides={"oracle_depth": 3},
             )
-        config = compose_experiment_config(
-            task="xiangqi_rules",
-            eval_overrides={"oracle_depth": 3},
-        )
-        self.assertEqual(config["evaluation"]["oracle_depth"], 3)
+        with self.assertRaisesRegex(ValueError, "unsupported evaluation fields"):
+            compose_experiment_config(task="xiangqi_rules",eval_overrides={"oracle_depth":3})
+        config=compose_experiment_config(task="xiangqi_rules",eval_overrides={"horizon_policy":"mate_in_one_2x2"})
+        self.assertEqual(config["evaluation"]["horizon_policy"],"mate_in_one_2x2")
 
     def test_formal_and_smoke_presets_remain_loadable_and_frozen(self):
         presets = ("xiangqi_direct", "xiangqi_rules", "xiangqi_history", "xiangqi_multimodal")

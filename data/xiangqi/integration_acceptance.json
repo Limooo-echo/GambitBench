@@ -1,0 +1,40 @@
+{
+  "kind": "offline_oracle_fixture_software_acceptance",
+  "model_calls": 0,
+  "tracks": {
+    "d3": {
+      "conditions": 100,
+      "fixture_decisions": 100,
+      "all_scored_expected": true,
+      "completed_run_refused_without_new_calls": true,
+      "resume_recomputed_conditions": 0,
+      "labels_and_diagnostics_saved": true
+    },
+    "h2": {
+      "conditions": 200,
+      "fixture_decisions": 654,
+      "all_scored_expected": true,
+      "completed_run_refused_without_new_calls": true,
+      "resume_recomputed_conditions": 0,
+      "labels_and_diagnostics_saved": true
+    },
+    "c2": {
+      "conditions": 200,
+      "fixture_decisions": 200,
+      "all_scored_expected": true,
+      "completed_run_refused_without_new_calls": true,
+      "resume_recomputed_conditions": 0,
+      "labels_and_diagnostics_saved": true
+    },
+    "m2": {
+      "conditions": 100,
+      "fixture_decisions": 100,
+      "all_scored_expected": true,
+      "completed_run_refused_without_new_calls": true,
+      "resume_recomputed_conditions": 0,
+      "labels_and_diagnostics_saved": true
+    }
+  },
+  "conditions": 600,
+  "passed": true
+}

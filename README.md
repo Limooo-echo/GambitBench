@@ -49,7 +49,7 @@ Existing agent benchmarks frequently rely on noisy open-ended environments, non-
     </td>
     <td width="50%" valign="top">
       <strong>2. Exact Deterministic Oracles</strong><br/>
-      Every answer is verified programmatically without LLM judges—using <strong>Z3 SMT proofs</strong> (Zebra), <strong>NetworkX Euler multigraph checks</strong> (One-Stroke), <strong><code>cchess</code> + depth-3 minimax / Pikafish</strong> (Xiangqi), and an <strong>exact Riichi Mahjong wall solver</strong>.
+      Every answer is verified programmatically without LLM judges—using <strong>Z3 SMT proofs</strong> (Zebra), <strong>NetworkX Euler multigraph checks</strong> (One-Stroke), <strong>exhaustive mate-in-one sets + independently verified shortest-mate DAGs</strong> (Xiangqi), and an <strong>exact Riichi Mahjong wall solver</strong>.
     </td>
   </tr>
   <tr>
@@ -107,12 +107,55 @@ Unlike static puzzle collections that reward pretraining memorization, GambitBen
 |---|---|---|---|---|---|
 | **Zebra Logic** | `zebra_direct`<br/>*(100 CSP puzzles)* | `zebra_rules`<br/>*(100 codebook + 100 counterfactual)* | `zebra_history`<br/>*(100 puzzles × 2 memory modes)* | — | Z3 SMT solver (`verified_unique`) |
 | **One-Stroke** | `one_stroke_direct`<br/>*(100 Eulerian graphs)* | — | `one_stroke_history`<br/>*(100 dynamic edge streams × 2 modes)* | `one_stroke_multimodal`<br/>*(100 rendered graph PNGs)* | NetworkX multigraph Euler verifier |
-| **Xiangqi** *(Chinese Chess)* | `xiangqi_direct`<br/>*(D3 mate-in-one, frozen 30)* | `xiangqi_rules`<br/>*(C2 paired rule variants, 10 scenarios)* | `xiangqi_history`<br/>*(H2 multi-ply history, frozen 30 × 2)* | `xiangqi_multimodal`<br/>*(M2 text + CN/Latin boards, frozen 30)* | Calibrated `cchess`, depth-3 minimax, fixed Pikafish |
+| **Xiangqi** *(Chinese Chess)* | `xiangqi_direct`<br/>*(D3 text mate-in-one, 100)* | `xiangqi_rules`<br/>*(C2 same-position mate-in-one 2×2, 100 pairs)* | `xiangqi_history`<br/>*(H2 full/lagged state, 100 × 2)* | `xiangqi_multimodal`<br/>*(M2 Chinese-piece images, the same 100 D3 positions)* | Exhaustive one-move solution sets; independently certified shortest-mate DAGs |
 | **Riichi Mahjong** | `mahjong_direct`<br/>*(100 static wait/shanten tasks)* | `mahjong_rules`<br/>*(Solo rule variants: wildcard/forbid)* | `mahjong_history`<br/>*(Solo history-only observation)* | `mahjong_multimodal`<br/>*(100 rendered tile-hand PNGs)* | Exact `mahjong` library & wall trajectory solver |
 
 > **14 canonical tracks** (`config/tasks/*.yaml`): 11 text tracks + 3 visual tracks. Every task preset supports `--smoke` (frozen smoke roster where available) and `--limit N` for low-cost rapid verification.
 
 ---
+
+### Reviewed Xiangqi datasets and prompt contracts
+
+The four tracks contain **400 base positions**, stored as **500 JSONL records**
+and expanded into **600 evaluation conditions**. C2 stores standard and one
+specified variant for each position; H2 evaluates each position in two modes.
+The formal selection uses the entire reviewed release. Smoke selections are
+small, explicit subsets of it, including one complete pair from every C2 cell.
+
+| Track | Frozen task data | Input and required final answer |
+|---|---|---|
+| D3 | 100 positions, difficulty 34 easy / 33 medium / 33 hard | Text board → `{"pieces": {...}, "move": "a0a1"}` |
+| H2 | 100 positions, 50 short / 50 medium | Current board, or previous-round anchor + two moves → current `pieces` and next `move` |
+| C2 | 100 pairs, 25 per 00/01/10/11 cell | Same board + active rule card → `{"move": "a0a1"}` or `{"move": "NO_MATE_IN_ONE"}` |
+| M2 | The same 100 D3 positions and difficulty labels | Chinese-piece image → current `pieces` and next `move`; no textual board is sent |
+
+Coordinates use files a–i and ranks 0–9 from Red's side. The example move above
+illustrates notation only. C2 variants are horse-without-leg-block, soldiers
+that can retreat while across the river, and chariots forbidden to **land on
+files d/e/f**. They apply to both sides, including check detection and replies;
+the chariot rule is not a river restriction. Every active rule card is derived
+from the current record's `ruleset`, with its structured `rules` checked at load.
+Gold answers, C2 cells, alternate-rule answers and solution trees are never
+included in model-facing prompt text.
+
+All Xiangqi system/user templates and the planning/final message builder live
+in [`src/gambitbench/core/prompts.py`](src/gambitbench/core/prompts.py), alongside
+the existing shared Agent-stage prompt registry. Active task modules import these shared prompt builders; compatibility aliases
+preserve the current dataset APIs. The chosen Agent
+still controls its reasoning algorithm and request budgets; domain prompt
+versions are separate from the shared Agent prompt version `v2`.
+
+Read the [data card and scoring contract](docs/xiangqi-data-card.md),
+[actual generated prompts and public prompt API](docs/xiangqi-prompts.md), and
+[C2 paired design](docs/xiangqi-c2-one-move.md). Exact input hashes and source
+digests are in [`submission_manifest.json`](data/xiangqi/submission_manifest.json).
+No model calls are needed for validation:
+
+```bash
+python tools/data/audit_xiangqi_release.py --technical --output /tmp/xiangqi-audit.json
+python tools/data/audit_xiangqi_c2_one_move.py --output /tmp/c2-audit.json
+gambitbench run --task xiangqi_rules --smoke --dry-run
+```
 
 ## 4. Supported Agent Architectures
 

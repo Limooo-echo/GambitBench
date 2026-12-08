@@ -60,12 +60,12 @@ class XiangqiV2DataTests(unittest.TestCase):
             for family, path in FAMILY_PATHS.items()
         }
 
-    def test_all_1000_records_validate_and_fen_round_trips(self):
+    def test_all_500_records_validate_and_fen_round_trips(self):
         all_records = [record for records in self.by_family.values() for record in records]
-        self.assertEqual(len(all_records), 1000)
-        self.assertEqual(len({record["id"] for record in all_records}), 1000)
+        self.assertEqual(len(all_records), 500)
+        self.assertEqual(len({record["id"] for record in all_records}), 500)
         for family, records in self.by_family.items():
-            self.assertEqual(len(records), 250)
+            self.assertEqual(len(records), 200 if family == "xiangqi-rule-variants" else 100)
             for record in records:
                 board, active = fen_to_board(record["fen"])
                 self.assertEqual(
@@ -80,7 +80,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         self.assertEqual(
             {label: sum(record["difficulty"] == label for record in records)
              for label in ("easy", "medium", "hard")},
-            {"easy": 80, "medium": 85, "hard": 85},
+            {"easy": 34, "medium": 33, "hard": 33},
         )
         for record in records:
             board, color = fen_to_board(record["fen"])
@@ -111,7 +111,9 @@ class XiangqiV2DataTests(unittest.TestCase):
         self.assertEqual(_extract_history_uci('{"move": "H5H9"}'), "h5h9")
         self.assertIsNone(_extract_history_uci('{"action": 12}'))
         message = _history_turn_message(agent_uci="a0a1", opponent_uci="i9i8")
-        self.assertIn('"move": "<uci_move>"', message)
+        self.assertIn("a0a1", message)
+        self.assertIn("i9i8", message)
+        self.assertIn("IN THAT ORDER", message)
         self.assertNotIn("Candidate moves", message)
         self.assertNotIn("one_number_from_the_candidate_list", message)
 
@@ -155,13 +157,14 @@ class XiangqiV2DataTests(unittest.TestCase):
         summary = summarize_history(results)
         self.assertEqual(summary["unique_tasks"], 1)
         self.assertEqual(summary["paired_comparison"]["paired_total"], 1)
-        self.assertEqual(summary["paired_comparison"]["mean_score_gap"], 28.0)
+        self.assertEqual(summary["paired_comparison"]["mate_rate_gap"], 0.0)
+        self.assertEqual(summary["loss_evaluation"], "disabled")
 
     def test_rulesets_and_scenarios_are_complete(self):
         records = self.by_family["xiangqi-rule-variants"]
         self.assertEqual({record["ruleset"] for record in records}, set(RULESETS))
         scenario_ids = {record["scenario_id"] for record in records}
-        self.assertEqual(len(scenario_ids), 70)
+        self.assertEqual(len(scenario_ids), 100)
 
     @patch("gambitbench.datasets.xiangqi.rule_variants.score_moves", return_value=[])
     def test_rule_variant_candidates_include_standard_only_moves(self, _score_moves):
@@ -227,7 +230,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         expected_sizes = {
             "xiangqi-mate-in-one": 10,
             "xiangqi-history": 10,
-            "xiangqi-rule-variants": 40,
+            "xiangqi-rule-variants": 20,
             "xiangqi-multimodal": 10,
         }
         for family, records in self.by_family.items():
@@ -250,7 +253,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         )
         self.assertEqual(
             {difficulty: sum(r["difficulty"] == difficulty for r in history) for difficulty in ("short", "medium", "long")},
-            {"short": 4, "medium": 3, "long": 3},
+            {"short": 5, "medium": 5, "long": 0},
         )
         multimodal = sample_records(
             self.by_family["xiangqi-multimodal"], count=10, seed=42
@@ -266,7 +269,7 @@ class XiangqiV2DataTests(unittest.TestCase):
         for record in variants:
             by_scenario.setdefault(record["scenario_id"], set()).add(record["ruleset"])
         self.assertEqual(len(by_scenario), 10)
-        self.assertTrue(all(rulesets == set(RULESETS) for rulesets in by_scenario.values()))
+        self.assertTrue(all(len(rulesets) == 2 and "standard" in rulesets for rulesets in by_scenario.values()))
         self.assertTrue(all(
             len({record["fen"] for record in variants if record["scenario_id"] == scenario_id}) == 1
             for scenario_id in by_scenario
@@ -275,17 +278,17 @@ class XiangqiV2DataTests(unittest.TestCase):
     def test_direct_prompt_v2_configs_are_neutral_and_reproducible(self):
         for family, preset in TASK_PRESETS.items():
             config = compose_experiment_config(task=preset)
-            self.assertEqual(config["task"]["prompt_version"], "xiangqi-reasoning-v2")
+            self.assertIn(config["task"]["prompt_version"], {"xiangqi-paired-one-move-v3", "xiangqi-shortest-tree-strict-n-v2", "xiangqi-c2-one-move-2x2-v1"})
             self.assertNotIn("sampling", config["task"])
             selection = config["task"]["selection"]
             self.assertEqual(sha256(Path(selection["path"]).read_bytes()).hexdigest(), selection["sha256"])
             if family == "xiangqi-history":
                 self.assertEqual(config["evaluation"]["history_mode"], "paired")
-                self.assertEqual(config["evaluation"]["pikafish_depth"], 16)
+                self.assertEqual(config["evaluation"]["solution_tree_dir"], "data/xiangqi/solution_trees/h2")
             if family == "xiangqi-rule-variants":
-                self.assertIn("oracle_depth", config["evaluation"])
+                self.assertEqual(config["evaluation"]["horizon_policy"], "mate_in_one_2x2")
             if family == "xiangqi-multimodal":
-                self.assertTrue(config["evaluation"]["verify_with_pikafish"])
+                self.assertFalse(config["evaluation"]["verify_with_pikafish"])
                 self.assertEqual(config["provider"]["name"], "qwen")
                 self.assertFalse(config["provider"]["extra_body"]["enable_thinking"])
             else:
@@ -327,12 +330,12 @@ class XiangqiV2DataTests(unittest.TestCase):
                 metadata = json.loads(
                     (run_dir / "run_metadata.json").read_text(encoding="utf-8")
                 )
-                self.assertEqual(metadata["selected_record_count"], 1 if family != "xiangqi-rule-variants" else 4)
+                self.assertEqual(metadata["selected_record_count"], 1 if family != "xiangqi-rule-variants" else 2)
 
 
 class XiangqiV2PresentationTests(unittest.TestCase):
     def test_inspect_terminal_json_and_png(self):
-        task_id = "xiangqi-history-0001"
+        task_id = load_records(FAMILY_PATHS["xiangqi-history"])[0]["id"]
         terminal = inspect_record(
             "xiangqi-history", task_id, output_format="terminal"
         )
@@ -354,7 +357,7 @@ class XiangqiV2PresentationTests(unittest.TestCase):
             output = build_gallery(Path(directory) / "gallery.html")
             text = output.read_text(encoding="utf-8")
         self.assertIn("data:font/otf;base64", text)
-        self.assertEqual(text.count('"schema_version":2'), 1000)
+        self.assertEqual(text.count('"schema_version":2'), 500)
         self.assertIn("xiangqi-multimodal-m2-0250", text)
 
     def test_only_current_family_names_are_supported(self):

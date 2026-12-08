@@ -59,8 +59,9 @@ class XiangqiMultimodalTests(unittest.TestCase):
     def test_prompt_requires_free_uci_and_no_candidate_list(self):
         board = VariantBoard(sample_multimodal_task()["board"], [])
         prompt = _build_multimodal_prompt(board, "text", "")
-        self.assertIn('{"move": "<uci_move>"}', prompt)
-        self.assertIn("rank 0 is the bottom row", prompt)
+        self.assertIn('"move": "<uci_move>"', prompt)
+        self.assertIn('"pieces"', prompt)
+        self.assertIn("rank 0 (bottom/Red side)", prompt)
         self.assertIn("    a b c d e f g h i", prompt)
         self.assertIn("Black pieces: k@d9", prompt)
         self.assertIn("Red pieces:", prompt)
@@ -106,7 +107,7 @@ class XiangqiMultimodalTests(unittest.TestCase):
             {"text", "chinese-piece-image", "latin-piece-image"},
         )
         self.assertEqual(
-            summary["visual_gap"]["chinese-piece-image"]["paired_total"], 1
+            summary["by_input_mode"]["chinese-piece-image"]["total"], 1
         )
         self.assertIn("metrics", summary)
 

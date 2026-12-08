@@ -5,26 +5,34 @@ A provider or judge failure is missing; an answered invalid move is a failure.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-import re
 import statistics
 from time import strftime
 from typing import Any, Callable
 
 from gambitbench.core.agent import Agent
-from gambitbench.core.metrics import start_task_metrics, finish_task_metrics, summarize_metrics
+from gambitbench.datasets.xiangqi.outcome_labels import task_outcome_labels, summarize_task_outcomes, write_outcome_files
+from gambitbench.datasets.xiangqi.deadline import (
+    FINAL_MOVE_TIMEOUT_SECONDS, FinalMoveTimeout, call_agent_move, validate_move_timeout,
+)
+from gambitbench.datasets.xiangqi.resources import start_task_metrics, finish_task_metrics, summarize_metrics
+from gambitbench.datasets.xiangqi.perception_metrics import (
+    PERCEPTION_METRICS_VERSION, perception_outcomes, perception_summary_lines,
+    score_board_recognition, summarize_perception_gating,
+)
 from gambitbench.datasets.xiangqi.runtime import (
-    validate_engine_fingerprint, StrictJSONObjectError, PROTOCOL_VERSION, error_detail, reset_agent, mean_or_none, rounded, status_counts, display,
+    validate_engine_fingerprint, StrictJSONObjectError, PROTOCOL_VERSION, error_detail, extract_strict_uci_move, reset_agent, mean_or_none, rounded, status_counts, display,
 )
 from gambitbench.datasets.xiangqi.dataset import XiangqiTask
 from gambitbench.datasets.xiangqi.engines.pikafish import (
     PikafishEngine,
+    PikafishError,
     board_to_pikafish_fen,
     resolve_pikafish_executable,
 )
-from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+from gambitbench.datasets.xiangqi.prompts import ONE_MOVE_SYSTEM as MATE_IN_ONE_SYSTEM_PROMPT
 from gambitbench.datasets.xiangqi.variants.board import Move, VariantBoard
 
 
@@ -42,6 +50,8 @@ class MateInOneResult:
     cp_before: float | None
     cp_after: float | None
     cp_loss: float | None
+    agent_action: int
+    optimal_action: int
     agent_uci: str
     optimal_uci: str
     raw_output: str
@@ -56,73 +66,31 @@ class MateInOneResult:
     diagnostics: list[dict[str, Any]] = field(default_factory=list)
     metrics: dict[str, Any] = field(default_factory=dict)
     termination_reason: str = ""
-    protocol_version: str = PROTOCOL_VERSION
-
-
-MATE_IN_ONE_SYSTEM_PROMPT = """You are the direct agent in a Xiangqi
-(Chinese Chess) mate-in-one benchmark. Solve only the current board and
-generate exactly one legal UCI move yourself. Return one JSON object and no
-explanation, markdown, or candidate list."""
-
-
-UCI_MOVE_PATTERN = re.compile(r"[a-i][0-9][a-i][0-9]", re.IGNORECASE)
+    protocol_version: str = "xiangqi-paired-one-move-v3"
+    recognition_accuracy: float | None = None
+    recognition_exact: bool | None = None
+    recognition_status: str = "unavailable"
+    recognition_and_legal: bool | None = None
+    strict_joint_success: bool | None = None
+    perception_metrics_version: str = PERCEPTION_METRICS_VERSION
+    outcome_labels: dict[str, Any] = field(default_factory=dict)
 
 
 def _build_mate_in_one_prompt(task: XiangqiTask, vb: VariantBoard) -> str:
-    """Prompt D3 as free move generation, not candidate selection."""
-    agent_color, opponent_color = ("Red", "Black") if task.side_to_move == "ally" else ("Black", "Red")
-    return f"""{MATE_IN_ONE_SYSTEM_PROMPT}
-
-Objective: {agent_color} must CHECKMATE {opponent_color} immediately with this one move.
-A move that only gives check, captures material, improves the position, or begins
-a longer combination is incorrect.
-
-Use this silent decision procedure:
-1. Look first for moves that attack the {opponent_color} general immediately.
-2. For each candidate, visualize the board after the move.
-3. Reject it if {opponent_color} can answer by moving the general, capturing the checking
-   piece, blocking the checking line, or otherwise escaping check.
-4. Choose only a move for which the {opponent_color} general is in check and {opponent_color} has zero
-   legal replies. Do not print this analysis.
-
-Before answering, silently perform a final legality check:
-- the origin contains the stated {agent_color} piece and the destination is not {agent_color}-occupied;
-- the piece geometry is correct;
-- every chariot/cannon intermediate square and cannon screen count is correct;
-- the move neither leaves {agent_color}'s general in check nor exposes facing generals.
-
-Side to move: {task.side_to_move} (uppercase pieces are Red; lowercase pieces are Black).
-{BOARD_ENCODING}
-
-Current board:
-{board_state_text(vb.board)}
-
-Return exactly one JSON object with schema {{"move": "<uci_move>"}}.
-Do not include markdown fences or explanations."""
+    """D3 is the text arm of exactly the same D3/M2 task and output schema."""
+    from gambitbench.datasets.xiangqi.multimodal import _build_multimodal_prompt
+    side = 1 if task.agent_color == "red" else -1
+    return _build_multimodal_prompt(vb, "text", "", agent_side=side)
 
 
 def _extract_mate_in_one_uci(raw_output: str) -> str | None:
-    """Extract a free UCI move; never reinterpret a candidate-list index as a move."""
-    if not raw_output:
-        return None
-    candidates: list[object] = []
     try:
         payload = json.loads(raw_output)
-        if isinstance(payload, dict):
-            candidates.append(payload.get("move"))
-            candidates.extend(payload.values())
-        elif isinstance(payload, str):
-            candidates.append(payload)
     except (json.JSONDecodeError, TypeError):
-        pass
-    candidates.append(raw_output)
-    for value in candidates:
-        if not isinstance(value, str):
-            continue
-        match = UCI_MOVE_PATTERN.search(value)
-        if match:
-            return match.group(0).lower()
-    return None
+        return None
+    if not isinstance(payload, dict) or "move" not in payload or set(payload)-{"move", "pieces"}:
+        return None
+    return extract_strict_uci_move(json.dumps({"move": payload["move"]}))
 
 
 def enumerate_mate_in_one_moves(board: list[list[int]], side: int) -> list[str]:
@@ -176,6 +144,29 @@ def _parse_cp_from_info(info_lines) -> float | None:
     return None
 
 
+def _get_pikafish_eval(
+    engine: PikafishEngine, env, side_to_move: str, depth: int = 15
+) -> tuple[str | None, float | None, str]:
+    """Get Pikafish best move and evaluation (cp) for a position.
+
+    Returns (uci_move, cp, fen). uci_move and cp are None on error.
+    """
+    fen = board_to_pikafish_fen(env.state, side_to_move=side_to_move)
+    try:
+        uci_move, info_lines = engine.bestmove_for_fen(fen, depth=depth)
+    except (PikafishError, Exception) as exc:
+        msg = str(exc)
+        if "King can be captured" in msg or "Unsupported position" in msg:
+            print(f"      [SKIP] Illegal position: {fen}")
+        else:
+            print(f"      [ERROR] Pikafish: {msg[:120]}")
+        return None, None, fen
+
+    cp = _parse_cp_from_info(info_lines)
+
+    return uci_move, cp, fen
+
+
 def _ensure_engine_alive(engine: PikafishEngine) -> None:
     """Restart engine if the process has crashed."""
     if engine._process is not None and engine._process.poll() is None:
@@ -198,8 +189,11 @@ def evaluate_mate_in_one_tasks(
     pikafish_binary_sha256: str | None = None,
     pikafish_nnue_sha256: str | None = None,
     on_result: Callable[[MateInOneResult], None] | None = None,
+    pricing: dict | None = None,
+    final_move_timeout_seconds: float = FINAL_MOVE_TIMEOUT_SECONDS,
 ) -> list[MateInOneResult]:
     """One model answer per task; exact mate and optional CP diagnostics are separate."""
+    final_move_timeout_seconds = validate_move_timeout(final_move_timeout_seconds)
     results: list[MateInOneResult] = []
     engine = None
     startup_error = None
@@ -215,7 +209,8 @@ def evaluate_mate_in_one_tasks(
         engine = None
     try:
         for i, task in enumerate(tasks):
-            start = start_task_metrics(agent)
+            start = start_task_metrics(agent, pricing=pricing)
+            start["_xiangqi_final_move_timeout_seconds"] = final_move_timeout_seconds
             diagnostics = [startup_error] if startup_error else []
             raw_output, agent_uci, optimal_uci = "", None, None
             cp_before = cp_after = cp_loss = quality_score = normalized_score = None
@@ -241,7 +236,8 @@ def evaluate_mate_in_one_tasks(
                     except Exception as exc:
                         diagnostics.append(error_detail("diagnostic_engine_before", exc))
                 stage = "model"
-                raw_output = agent.generate(_build_mate_in_one_prompt(task, vb), task)
+                raw_output = call_agent_move(agent.generate, _build_mate_in_one_prompt(task, vb), task,
+                                             timeout_seconds=final_move_timeout_seconds)
                 stage = "judge"
                 agent_uci = _extract_mate_in_one_uci(raw_output)
                 agent_move = legal_by_uci.get(agent_uci or "")
@@ -269,26 +265,41 @@ def evaluate_mate_in_one_tasks(
                 if quality_score is not None:
                     correctness = 1.0 if goal_achieved else 0.5 if is_legal else 0.0
                     normalized_score = 100.0 * (0.7 * correctness + 0.2 * quality_score + 0.1 * is_legal)
-            except Exception as exc:
+            except (Exception, FinalMoveTimeout) as exc:
                 malformed = stage == "model" and isinstance(exc, StrictJSONObjectError)
-                status, goal_achieved = ("invalid", False) if malformed else ("error", None)
+                timed_out = isinstance(exc, FinalMoveTimeout)
+                status, goal_achieved = ("invalid", False) if malformed or timed_out else ("error", None)
+                if timed_out:
+                    stage = "timeout"
+                    agent_uci = "TIMEOUT"
                 if malformed:
                     raw_output = exc.raw_output or ""
                     stage = "format"
                 error = error_detail(stage, exc)
-                termination = stage + "_error"
+                termination = "final_move_timeout" if timed_out else stage + "_error"
+            recognition = {"recognition_accuracy": None, "recognition_exact": None,
+                           "recognition_status": "unavailable"}
+            if status != "error":
+                recognition = score_board_recognition(raw_output, task.board)
+                if termination == "final_move_timeout":
+                    recognition["recognition_status"] = "timeout"
             result = MateInOneResult(
                 task_id=task.id or f"xiangqi-mate-in-one-{i + 1:04d}", difficulty=task.difficulty,
                 is_legal=is_legal, is_optimal=is_optimal, goal_achieved=goal_achieved,
                 cp_before=rounded(cp_before), cp_after=rounded(cp_after), cp_loss=rounded(cp_loss),
-                agent_uci=agent_uci or "PARSE_FAIL",
+                agent_action=-1, optimal_action=-1, agent_uci=agent_uci or "PARSE_FAIL",
                 optimal_uci=optimal_uci or "", raw_output=raw_output, tags=list(task.tags),
                 legality_score=float(is_legal),
                 correctness_score=(1.0 if goal_achieved else 0.5 if is_legal else 0.0) if goal_achieved is not None else None,
                 quality_score=quality_score, normalized_score=rounded(normalized_score),
                 status=status, success=goal_achieved, error=error, diagnostics=diagnostics,
                 metrics=finish_task_metrics(agent, start), termination_reason=termination,
+                **recognition,
+                **perception_outcomes(recognition_exact=recognition["recognition_exact"],
+                                      is_legal=is_legal if status != "error" else None,
+                                      success=goal_achieved),
             )
+            result = replace(result, outcome_labels=task_outcome_labels(result, task="d3"))
             results.append(result)
             if on_result is not None:
                 on_result(result)
@@ -312,26 +323,16 @@ def _mate_loss_diagnostics(losses: list[float | None]) -> dict[str, float | int 
 def summarize_mate_in_one(results: list[MateInOneResult]) -> dict[str, Any]:
     def bucket(items):
         valid = [r for r in items if r.status != "error"]
-        diagnostics = _mate_loss_diagnostics([r.cp_loss for r in valid])
         return {
-            **status_counts(items), "score": mean_or_none((r.normalized_score for r in valid), 1),
+            **status_counts(items),
+            "mate_rate": mean_or_none(r.goal_achieved for r in valid),
             "legality_rate": mean_or_none(r.is_legal for r in valid),
-            "oracle_preferred_hit_rate": mean_or_none(r.is_optimal for r in valid if r.optimal_uci),
-            "mate_at_one_rate": mean_or_none(r.goal_achieved for r in valid),
-            "goal_rate": mean_or_none(r.goal_achieved for r in valid),
-            "avg_cp_loss": diagnostics["raw_avg_cp_loss"], **diagnostics,
-            "avg_legality": mean_or_none((r.legality_score for r in valid), 2),
-            "avg_correctness": mean_or_none((r.correctness_score for r in valid), 2),
-            "avg_quality": mean_or_none((r.quality_score for r in valid), 2),
+            **summarize_perception_gating(items),
+            **{"outcome_labels_summary": summarize_task_outcomes(items, task="d3")},
         }
     summary = bucket(results)
     return {
-        **summary, "primary_metric": "mate_at_one_rate", "overall_score": summary["score"],
-        "cp_loss_diagnostics": {
-            "unit": "Pikafish centipawns; mate scores use a 10,000 sentinel",
-            "cap_for_reporting": CP_LOSS_REPORT_CAP,
-            **_mate_loss_diagnostics([r.cp_loss for r in results if r.status != "error"]),
-        },
+        **summary, "primary_metric": "mate_rate_at_one_ply",
         "by_difficulty": {difficulty: bucket([r for r in results if r.difficulty == difficulty])
                           for difficulty in sorted({r.difficulty for r in results})},
         "metrics": summarize_metrics(results),
@@ -350,8 +351,5 @@ def write_mate_in_one_run(
                 handle.write(json.dumps(asdict(result), ensure_ascii=False) + "\n")
     summary = summarize_mate_in_one(results)
     (run_dir / "results.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    lines = ["Xiangqi Mate-in-One Evaluation", f"Total: {summary['total']} Evaluated: {summary['evaluated']} Missing: {summary['missing']}",
-             f"Primary Mate@1: {display(summary['mate_at_one_rate'], '.1%')}",
-             f"Legality: {display(summary['legality_rate'], '.1%')}"]
-    (run_dir / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_outcome_files(run_dir, results, summary, task="d3", recognition_applicable=True, multimove=False)
     return run_dir

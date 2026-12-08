@@ -97,76 +97,71 @@ experiments:
   dimension: D
   dataset:
     path: ../../data/xiangqi/mate_in_one/tasks.jsonl
-    sha256: f4edbfb1a4eadf88e1ee4bfc0e0d6e800bd7bcf211dc022881282e86646e8f1e
+    sha256: fa26a3c1987d0defb7eb1c1e59238ae990d656b8293cb53466160dc37c08ce2b
   protocol:
-    version: xiangqi-reasoning-v2
-    release_id: xiangqi-2026-09-19-r1
+    version: xiangqi-paired-one-move-v3
+    release_id: gambitbench-xiangqi-reviewed-20261208
     evaluation:
-      pikafish_depth: 8
-      pikafish_timeout: 60.0
-      pikafish_binary_sha256: 0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3
-      pikafish_nnue_sha256: 7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e
+      final_move_timeout_seconds: 900
+      pricing: null
   runs: []
   selection:
     path: ../../data/xiangqi/evaluation_samples/formal/d3.jsonl
-    sha256: ac963bacff8c76986eddfee43327ca7f7408c8f57d7e75cd81bcb0c1a8345f9c
+    sha256: fa26a3c1987d0defb7eb1c1e59238ae990d656b8293cb53466160dc37c08ce2b
 - id: xiangqi-rule
   family: xiangqi_rule_variants
   dimension: R
   dataset:
     path: ../../data/xiangqi/rule_variants/tasks.jsonl
-    sha256: dd1cc29e88b0faf763968c5decd2d11d940e89cb32088ccae03fee209ac06924
+    sha256: 3216e47167cfdd049af75a2a061ff712824b908f0189db582f948612c92d314e
   protocol:
-    version: xiangqi-reasoning-v2
-    release_id: xiangqi-2026-09-19-r1
+    version: xiangqi-c2-one-move-2x2-v1
+    release_id: gambitbench-xiangqi-reviewed-20261208
     evaluation:
-      oracle_depth: 3
+      final_move_timeout_seconds: 900
+      pricing: null
+      horizon_policy: mate_in_one_2x2
   runs: []
   selection:
     path: ../../data/xiangqi/evaluation_samples/formal/c2.jsonl
-    sha256: ae1b0510cd33e246dffb26645b2abc5ff99563271d7dc5212f5ac2313096d0b1
+    sha256: e0c64e73365f3498d36d60282d905cfdf2e6f29457e4f9c30a6e29b487c3cf6e
 - id: xiangqi-history
   family: xiangqi_history
   dimension: H
   dataset:
     path: ../../data/xiangqi/history/tasks.jsonl
-    sha256: 228610b9a1a5cb7e8604cd420d353d76dd30d7b3b2258bc7adc49f18e7259b74
+    sha256: 4f40419611ab1c8fe87c7f8e9769e6536dad3e790bf61ad6cac16717cdfa99a8
   protocol:
-    version: xiangqi-reasoning-v2
-    release_id: xiangqi-2026-09-19-r1
+    version: xiangqi-shortest-tree-strict-n-v2
+    release_id: gambitbench-xiangqi-reviewed-20261208
     evaluation:
+      final_move_timeout_seconds: 900
+      pricing: null
       history_mode: paired
-      pikafish_depth: 16
-      pikafish_timeout: 60.0
-      pikafish_binary_sha256: 0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3
-      pikafish_nnue_sha256: 7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e
+      solution_tree_dir: data/xiangqi/solution_trees/h2
   runs: []
   selection:
     path: ../../data/xiangqi/evaluation_samples/formal/h2.jsonl
-    sha256: 0c3a3376b2a7a1d4e50dd5304f63692ea2374bf0fae76c8a8663dc4af3a7a981
+    sha256: 4f40419611ab1c8fe87c7f8e9769e6536dad3e790bf61ad6cac16717cdfa99a8
 - id: xiangqi-visual
   family: xiangqi_multimodal
   dimension: V
   dataset:
     path: ../../data/xiangqi/multimodal/tasks.jsonl
-    sha256: 0efe16c4e0ca4e3a6a71642cbde392e926785ed274e5a7f5712b90b3736c405e
+    sha256: e3d8801362d6020c15cbc6dc29250e7208da812d4b9992f732f8493917456459
   protocol:
-    version: xiangqi-reasoning-v2
-    release_id: xiangqi-2026-09-19-r1
+    version: xiangqi-paired-one-move-v3
+    release_id: gambitbench-xiangqi-reviewed-20261208
     evaluation:
+      final_move_timeout_seconds: 900
+      pricing: null
       input_modes:
-      - text
       - chinese-piece-image
-      - latin-piece-image
-      verify_with_pikafish: true
-      pikafish_depth: 8
-      pikafish_timeout: 60.0
-      pikafish_binary_sha256: 0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3
-      pikafish_nnue_sha256: 7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e
+      verify_with_pikafish: false
   runs: []
   selection:
     path: ../../data/xiangqi/evaluation_samples/formal/m2.jsonl
-    sha256: 9470d5998ed93f530a26c8373671ec79e945efcc807401be02b2c52081ce5b89
+    sha256: e3d8801362d6020c15cbc6dc29250e7208da812d4b9992f732f8493917456459
 - id: mahjong-direct
   family: mahjong
   dimension: D

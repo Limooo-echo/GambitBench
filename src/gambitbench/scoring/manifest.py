@@ -153,7 +153,8 @@ def _tasks(path: Path, family: str, dim: str) -> tuple[list[dict], list[dict]]:
             expected = {"D": {"direct"}, "H": {"history_memory"}, "V": {"multimodal"}}[dim]
             if cap not in expected:
                 reason = "different_capability"
-        if family == "xiangqi_rule_variants" and (task.get("ruleset") == "standard" or not task.get("rules")):
+        if (family == "xiangqi_rule_variants" and task.get("c2_protocol") != "xiangqi-c2-one-move-2x2-v1"
+                and (task.get("ruleset") == "standard" or not task.get("rules"))):
             reason = "standard_rule_control"
         if reason:
             excluded.append({"task_id": task["id"], "reason": reason})

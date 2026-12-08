@@ -1,28 +1,21 @@
-# [V] Xiangqi Multimodal M2 (30 frozen formal positions x text / Chinese-piece / Latin-piece images).
+# Reviewed M2: 100 base positions; frozen source and prompt contract.
 default_agent: direct
 default_provider: qwen
-
 token_defaults:
-  agent_max_tokens: 512
-
+  agent_max_tokens: 1024
 task:
-  prompt_version: xiangqi-reasoning-v2
+  prompt_version: xiangqi-paired-one-move-v3
   family: xiangqi-multimodal
   path: data/xiangqi/multimodal/tasks.jsonl
   selection:
     path: data/xiangqi/evaluation_samples/formal/m2.jsonl
-    sha256: 9470d5998ed93f530a26c8373671ec79e945efcc807401be02b2c52081ce5b89
+    sha256: e3d8801362d6020c15cbc6dc29250e7208da812d4b9992f732f8493917456459
   smoke_selection:
     path: data/xiangqi/evaluation_samples/smoke/m2.jsonl
-    sha256: ddaa18fda992d4b80654bb9e0919c2e69186c3d06079606a4221846f480e4509
-
+    sha256: 31320f9144c5acd917633382e56eda7a79a934ce4c58f9f5b505e7fcb728d983
 evaluation:
+  final_move_timeout_seconds: 900
+  pricing: null
   input_modes:
-    - text
-    - chinese-piece-image
-    - latin-piece-image
-  verify_with_pikafish: true
-  pikafish_depth: 8
-  pikafish_timeout: 60.0
-  pikafish_binary_sha256: 0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3
-  pikafish_nnue_sha256: 7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e
+  - chinese-piece-image
+  verify_with_pikafish: false

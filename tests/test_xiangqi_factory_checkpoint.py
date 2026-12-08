@@ -124,18 +124,20 @@ class XiangqiFactoryCheckpointTests(unittest.TestCase):
         )
 
     def test_callback_is_forwarded_to_each_xiangqi_adapter(self):
-        callback = Mock()
-        targets = {
-            "xiangqi-mate-in-one": "gambitbench.datasets.xiangqi.mate_in_one.evaluate_mate_in_one_tasks",
-            "xiangqi-history": "gambitbench.datasets.xiangqi.history.evaluate_history_tasks",
-            "xiangqi-rule-variants": "gambitbench.datasets.xiangqi.rule_variants.evaluate_rule_variant_tasks",
-            "xiangqi-multimodal": "gambitbench.datasets.xiangqi.multimodal.evaluate_xiangqi_multimodal_tasks",
-        }
-        for family, target in targets.items():
-            with self.subTest(family=family), patch(target, return_value=[]) as mocked:
-                adapter = get_task(family)
-                adapter.evaluate([{"id": "t1"}], Mock(), {}, on_result=callback)
-                self.assertIs(mocked.call_args.kwargs["on_result"], callback)
+        callback=Mock()
+        targets={
+            "xiangqi-mate-in-one":"gambitbench.datasets.xiangqi.mate_in_one.evaluate_mate_in_one_tasks",
+            "xiangqi-history":"gambitbench.datasets.xiangqi.history.evaluate_history_tasks",
+            "xiangqi-multimodal":"gambitbench.datasets.xiangqi.multimodal.evaluate_xiangqi_multimodal_tasks"}
+        for family,target in targets.items():
+            with self.subTest(family=family),patch(target,return_value=[]) as mocked:
+                get_task(family).evaluate([{"id":"t1"}],Mock(),{},on_result=callback)
+                self.assertIs(mocked.call_args.kwargs["on_result"],callback)
+        from gambitbench.datasets.xiangqi import c2_one_move
+        task=get_task("xiangqi-rule-variants").load_tasks()[0]
+        with patch.object(c2_one_move,"evaluate",return_value=Mock()) as mocked:
+            get_task("xiangqi-rule-variants").evaluate([task],Mock(),{},on_result=callback)
+            callback.assert_called_with(mocked.return_value)
 
     def test_frozen_roster_preserves_order_and_rejects_resampling_or_changed_gold(self):
         roster = self.root / "selected.jsonl"

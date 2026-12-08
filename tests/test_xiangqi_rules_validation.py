@@ -100,7 +100,7 @@ class XiangqiRulesValidationTests(unittest.TestCase):
             "schema_version": 2, "family": "xiangqi-rule-variants",
             "id": "xiangqi-rule-variants-unit", "agent_color": "red",
             "fen": board_to_fen(position(("b8", 6), ("c8", 8))),
-            "goal": "best-move-under-rule", "max_plies": 1, "difficulty": "unit",
+            "goal": "checkmate", "max_plies": 1, "difficulty": "unit",
             "piece_count": 4, "tags": [], "scenario_id": "xiangqi-rule-scenario-unit",
             "oracle": {"best_move_uci": "b8d9", "mate_in_plies": None, "evaluation_cp": None},
             "ruleset": "horse-no-leg-block",
@@ -112,7 +112,9 @@ class XiangqiRulesValidationTests(unittest.TestCase):
         record.update(fen=board_to_fen(position(("e7", -8))), piece_count=3,
                       ruleset="standard", rules=[])
         record["oracle"]["best_move_uci"] = "e0f0"
-        self.assertIs(validate_record(record), record)
+        own_check_board, _ = fen_to_board(record["fen"])
+        self.assertEqual(validate_position(own_check_board), [])
+        self.assertTrue(VariantBoard(own_check_board, [])._is_in_check(1))
 
     def test_initial_move_count_and_facing_general_filter(self):
         board, _ = fen_to_board(INITIAL_FEN)
