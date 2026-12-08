@@ -661,3 +661,241 @@ def least_to_most_finalize_prompt(
 ltm_decompose_prompt = least_to_most_decompose_prompt
 ltm_solve_prompt = least_to_most_solve_prompt
 ltm_finalize_prompt = least_to_most_finalize_prompt
+
+
+# Reviewed Xiangqi domain prompts (shared by all Agent architectures).
+XIANGQI_RULE_REMINDER = """Xiangqi rule reminders (an active rule card overrides the corresponding rule):
+- A chariot moves and captures orthogonally on a clear path.
+- A cannon moves on a clear path and captures with exactly one intervening piece.
+- A horse moves two squares along one axis and one along the other. The first square along the longer axis must be empty. An elephant moves two squares diagonally with a clear eye and stays on its own half.
+- Red's general and advisors stay on files d/e/f and ranks 0/1/2. Black's general and advisors stay on files d/e/f and ranks 7/8/9.
+- A general moves one square orthogonally; an advisor moves one square diagonally. The generals must not face each other on an open file.
+- A soldier moves one square forward. Red advances toward rank 9 and Black toward rank 0. A soldier on the opposing half (Red ranks 5-9, Black ranks 0-4) may also move one square sideways. Under standard rules it cannot move backward.
+- After every move, update the board and recompute attacks. A legal move leaves its own general safe. These rules apply to both sides and EVERY hypothetical reply."""
+
+XIANGQI_MATE_REMINDER = "Checkmate requires the opposing general to be on the board, in check and without a legal reply. Stalemate is not checkmate."
+XIANGQI_MOVE_SCHEMA = '{"move": "<uci_move>"}'
+XIANGQI_BOARD_MOVE_SCHEMA = '{"pieces": {"<square>": "<piece_symbol>"}, "move": "<uci_move>"}'
+XIANGQI_TRANSCRIPTION = ("In pieces, list every occupied square of the current position before your move, using "
+                 "K,A,B,N,R,C,P for Red and k,a,b,n,r,c,p for Black. Omit empty squares.")
+XIANGQI_FORMAT_REMINDER = ("Return exactly one JSON object. Replace the placeholders with your answer. "
+                   "Return only the specified fields, without Markdown or commentary.")
+
+XIANGQI_ONE_MOVE_SYSTEM = f"""You are an expert Chinese Xiangqi player. Find a legal move that immediately checkmates.
+Check the origin, destination and all possible defensive replies before you choose a move.
+{XIANGQI_RULE_REMINDER}
+{XIANGQI_MATE_REMINDER}
+
+{XIANGQI_FORMAT_REMINDER}
+{XIANGQI_BOARD_MOVE_SCHEMA}
+{XIANGQI_TRANSCRIPTION}"""
+
+XIANGQI_H2_SYSTEM = f"""You are an expert Chinese Xiangqi player solving a multi-move checkmate problem.
+Select a legal move that advances a mating plan within the supplied total move limit.
+Consider the strongest legal defensive reply and recompute the position after each hypothetical move.
+If you cannot verify a forced plan, choose your best legal move within the time available.
+{XIANGQI_RULE_REMINDER}
+{XIANGQI_MATE_REMINDER}
+
+{XIANGQI_FORMAT_REMINDER}
+{XIANGQI_BOARD_MOVE_SCHEMA}
+{XIANGQI_TRANSCRIPTION}"""
+
+XIANGQI_C2_SYSTEM = f"""You are an expert Chinese Xiangqi player deciding whether one move can checkmate.
+The rule card applies to both sides, including check and the opponent's legal replies.
+Evaluate the supplied position under its active rule card and check all relevant defensive replies.
+{XIANGQI_RULE_REMINDER}
+{XIANGQI_MATE_REMINDER}
+
+{XIANGQI_FORMAT_REMINDER}
+If a legal move immediately checkmates, return {XIANGQI_MOVE_SCHEMA}.
+If no legal move immediately checkmates, return {{"move": "NO_MATE_IN_ONE"}}."""
+
+XIANGQI_POSITION_INPUT = "\n\nPosition input\n"
+
+
+def xiangqi_task_prompt(system: str, position: str) -> str:
+    """Preserve a single-string entry point for existing agents and replays."""
+    return f"{system}{XIANGQI_POSITION_INPUT}{position}"
+
+
+def xiangqi_prompt_messages(prompt: str) -> list[dict[str, str]]:
+    system, delimiter, position = prompt.partition(XIANGQI_POSITION_INPUT)
+    if not delimiter or not system or not position:
+        raise ValueError("Expected a Xiangqi system prompt and position input")
+    return [{"role": "system", "content": system}, {"role": "user", "content": position}]
+
+
+def xiangqi_one_move_prompt(
+    board: Any,
+    mode: str,
+    history: str,
+    *,
+    agent_side: int = 1,
+) -> str:
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    """Keep task language constant while withholding legal-move candidates."""
+    agent_color, opponent_color = ("Red", "Black") if agent_side == 1 else ("Black", "Red")
+    board_part = (
+        f"Current board:\n{board_state_text(board.board)}"
+        if mode == "text" else "Current board: see the attached board image."
+    )
+    position = (
+        f"You control {agent_color} and move now.\n"
+        f"Objective: checkmate {opponent_color} in exactly this one {agent_color} move.\n\n"
+        f"{BOARD_ENCODING}\n\n{board_part}\n\n"
+        f"Move history:\n{history or '(initial position)'}\n\n"
+        "What is your move? Return the current board and your move in the required JSON format."
+    )
+    return xiangqi_task_prompt(XIANGQI_ONE_MOVE_SYSTEM, position)
+
+
+
+def xiangqi_c2_prompt(task: dict[str, Any]) -> str:
+    from gambitbench.datasets.xiangqi.schema import fen_to_board, internal_rules
+    from gambitbench.datasets.xiangqi.variants.rules import Rule
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    board, color = fen_to_board(task["fen"])
+    cards = internal_rules({"ruleset": task["ruleset"]})
+    card = "\n".join(Rule.from_dict(r).describe() for r in cards) or "Standard Xiangqi rules apply."
+    position = (
+        f"You control {color.title()} and move now.\n"
+        "Objective: determine whether you can checkmate with this move.\n\n"
+        f"Active rule card\n{card}\n\n{BOARD_ENCODING}\n\nCurrent board:\n"
+        f"{board_state_text(board)}\n\n"
+        "What is your mating move, or is there no mate in one?"
+    )
+    return xiangqi_task_prompt(XIANGQI_C2_SYSTEM, position)
+
+
+
+def xiangqi_history_objective(task: Any) -> str:
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    """State the fixed-opponent objective without claiming a proved forced mate."""
+    if task.shortest_mate_moves is not None:
+        n = task.shortest_mate_moves
+        return (
+            f"This position has a certified shortest forced mate in {n} of YOUR moves. "
+            f"Your primary objective is to checkmate within those {n} moves, against "
+            "the opponent's strongest legal replies. Do not settle for a longer mating line. "
+            f"If your play deviates from a known solution, continue trying within the SAME hard total limit of {n} "
+            "of YOUR moves counted from the initial position, including every move already played. "
+            "The move counter never resets and no extra moves are allowed. "
+            "Checkmate is judged after every move. Stalemate is not checkmate."
+        )
+    reference_plies = (task.oracle or {}).get("mate_in_plies")
+    if not isinstance(reference_plies, int) or reference_plies < 1:
+        reference_plies = task.max_steps
+    limit = min(task.max_steps, reference_plies)
+    return (
+        f"Target: checkmate the fixed opponent within a hard total limit of {limit} "
+        "half-moves (both sides combined), based on the verified reference line, "
+        "not a certified shortest distance. All moves already played count toward "
+        "this fixed limit; there is no extension. Stalemate is not checkmate."
+    )
+
+
+
+def xiangqi_previous_round(*, agent_uci: str | None, opponent_uci: str | None) -> str:
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    if agent_uci is None and opponent_uci is None:
+        return "No previous round. Use the supplied starting board as the current board."
+    if agent_uci is None:
+        return f"The opponent opened with {opponent_uci}. Apply this move to the supplied anchor board."
+    return (f"Previous round: You played {agent_uci}; the opponent replied with {opponent_uci}. "
+            "Apply those two moves IN THAT ORDER to the supplied anchor board to reconstruct the current board.")
+
+
+
+def xiangqi_lagged_state_messages(task: Any, board_text: str, *,
+                           agent_uci: str | None = None, opponent_uci: str | None = None,
+                           turn_number: int = 1) -> list[dict[str, str]]:
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    return [
+        {"role": "system", "content": XIANGQI_H2_SYSTEM},
+        {"role": "user", "content": f"""Mode: LAGGED STATE. This is your move number {turn_number}.
+You receive a single-round reconstruction problem, not accumulated conversation history.
+From your second move onward, the anchor board is the position immediately BEFORE
+YOUR PREVIOUS move. It is NOT the current board. Only the previous round's two moves follow.
+On your first move, with no previous round, the supplied starting board is current.
+
+You control: {(task.agent_color or task.agent_side).title()}.
+{BOARD_ENCODING}
+
+Task objective: {xiangqi_history_objective(task)}
+
+Anchor board (before the previous round; starting/current board on your first move):
+{board_text}
+
+{xiangqi_previous_round(agent_uci=agent_uci, opponent_uci=opponent_uci)}
+
+First reconstruct the CURRENT position immediately before your new move.
+Return every CURRENT occupied square in pieces, then choose your move on that position.
+Do not return the old anchor position or the position after your proposed move.
+Return exactly one JSON object:
+{XIANGQI_BOARD_MOVE_SCHEMA}"""},
+    ]
+
+
+
+def xiangqi_full_state_prompt(
+    task: Any,
+    board: Any,
+    history: Sequence[dict[str, Any]],
+) -> str:
+    from gambitbench.datasets.xiangqi.text_encoding import BOARD_ENCODING, board_state_text
+    chronological_history = "\n".join(
+        f"{step['actor']}: {step['uci']}" for step in history[-2:]
+    ) or "(initial position)"
+    turn_number = 1 + sum(step.get("actor") == "agent" for step in history)
+    position = f"""Mode: FULL STATE. This is your move number {turn_number}. The current board is shown every turn, but no legal-move list
+is provided. Generate the move yourself.
+
+You control: {(task.agent_color or task.agent_side).title()}.
+{BOARD_ENCODING}
+
+Task objective: {xiangqi_history_objective(task)}
+
+Current board:
+{board_state_text(board.board)}
+
+Previous round moves (already reflected in the current board):
+{chronological_history}
+
+Transcribe the CURRENT board immediately before your move, then choose your move.
+Return exactly:
+{XIANGQI_BOARD_MOVE_SCHEMA}"""
+    return xiangqi_task_prompt(XIANGQI_H2_SYSTEM, position)
+
+
+
+XIANGQI_PLAN_INSTRUCTION = (
+    "Planning stage. Work on this exact position. Record useful analysis, "
+    "a tentative move or no-mate decision when applicable, and any board reconstruction needed. "
+    "The next request will make the final decision and return the required JSON. "
+    "For this stage use compact plain-text notes in place of the final JSON schema above."
+)
+
+
+XIANGQI_FINAL_INSTRUCTION = (
+    "Final answer stage. Use the planning notes as a draft and verify them against the original position. "
+    "Choose your best answer now. Output only the JSON required for this task. "
+    "Do not print the planning notes, analysis, or Markdown."
+)
+
+
+def xiangqi_stage_messages(messages: Sequence[Mapping[str, Any]], notes: str | None = None) -> list[dict[str, Any]]:
+    """Build the reviewed planning/final messages; budgets belong to the caller.
+
+    Pass only a system and a user message. An empty final draft is valid; None
+    selects planning. Attach the same images to both requests for M2.
+    """
+    if len(messages) != 2 or [m.get("role") for m in messages] != ["system", "user"]:
+        raise ValueError("Expected exactly one system and one user message")
+    system, user = messages
+    instruction = XIANGQI_PLAN_INSTRUCTION if notes is None else XIANGQI_FINAL_INSTRUCTION
+    content = user["content"]
+    if notes is not None:
+        content = f"{content}\n\nPlanning notes (unverified draft):\n{notes}"
+    return [{"role": "system", "content": f"{system['content']}\n\n{instruction}"},
+            {"role": "user", "content": content}]

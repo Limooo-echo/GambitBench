@@ -188,7 +188,7 @@ def existing_item(record: dict) -> dict:
 def make_record(item: dict, verification: dict, identifier: str) -> dict:
     board, color = fen_to_board(item["fen"])
     mate = verification["reference_mate_moves"]
-    identity = {"fen": item["fen"], "goal": "checkmate", "max_plies": 2 * mate + 1, "agent_color": color}
+    identity = {"fen": item["fen"], "goal": "checkmate", "max_plies": 2 * mate - 1, "agent_color": color}
     identity_hash = fingerprint_payload(identity)[:10]
     previous = item.get("existing_record")
     changed_identity = previous is not None and any(previous.get(key) != value for key, value in identity.items())
@@ -200,7 +200,7 @@ def make_record(item: dict, verification: dict, identifier: str) -> dict:
         "license": SOURCE_LICENSE, "file": item["source_file"], "ply_index": item["ply_index"],
         "game_plies": item.get("game_plies"), "game_result": item.get("game_result")}
     record = {"schema_version": 2, "release_id": "xiangqi-2026-09-19-r1", "id": identifier, "family": "xiangqi-history", "fen": item["fen"],
-        "agent_color": color, "goal": "checkmate", "max_plies": 2 * mate + 1,
+        "agent_color": color, "goal": "checkmate", "max_plies": 2 * mate - 1,
         "difficulty": verification["band"], "piece_count": sum(bool(v) for row in board for v in row),
         "oracle": {"best_move_uci": verification["runs"][-1]["best_move_uci"],
                    "mate_in_plies": verification["reference_mate_plies"], "evaluation_cp": None},

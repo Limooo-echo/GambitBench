@@ -700,24 +700,21 @@ def _family_arg(value: str) -> str:
     return value
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-root", type=Path, default=ROOT / "data/xiangqi")
-    parser.add_argument("--families", type=_family_arg, nargs="+", default=list(XIANGQI_FAMILIES))
-    parser.add_argument("--skip-search", action="store_true", help="Skip C2 depth-three utility comparisons; never certifies a full release.")
-    parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--output", type=Path, help="Write the complete per-record report and input/code hashes.")
-    args = parser.parse_args()
-    report = audit_release(args.data_root, families=args.families, skip_search=args.skip_search, workers=args.workers)
+def main():
+    """The public CLI validates the current release; legacy helpers remain for old candidate tools."""
+    from gambitbench.datasets.xiangqi.provenance import audit_xiangqi_release
+    parser=argparse.ArgumentParser(description="Offline validation of the reviewed 400-position / 600-condition Xiangqi release")
+    parser.add_argument("--data-root",type=Path,default=ROOT/"data/xiangqi")
+    parser.add_argument("--workers",type=int,default=4,help="Retained CLI compatibility; this gate reuses independently verified evidence")
+    parser.add_argument("--output",type=Path)
+    args=parser.parse_args()
+    report=audit_xiangqi_release(args.data_root/"provenance.json")
+    report.update(valid=report["technical_ready"],full=True)
     if args.output:
-        atomic_write_json(args.output, report)
-    print(json.dumps({"valid": report["valid"], "full": report["full"], "release_ready": report["release_ready"],
-        "reasons": report["reasons"],
-        "frozen_samples": {key: report.get("frozen_samples", {}).get(key) for key in ("status", "valid", "complete", "reasons")},
-        "families": {family: {key: values[key] for key in (
-            "valid", "record_count", "failed_record_count", "reasons")} for family, values in report["families"].items()},
-        "report": str(args.output) if args.output else None}, ensure_ascii=False))
+        atomic_write_json(args.output,report)
+    print(json.dumps({key:report[key] for key in ["valid","full","stored_records","evaluation_conditions","model_calls","independent_validation_problems"]},ensure_ascii=False))
     return 0 if report["valid"] else 1
+
 
 
 if __name__ == "__main__":

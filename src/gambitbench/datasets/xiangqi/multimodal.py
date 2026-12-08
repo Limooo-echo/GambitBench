@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
-import re
 from time import strftime
 from typing import Any, Callable, Sequence
 
@@ -15,16 +16,24 @@ import matplotlib.pyplot as plt
 
 from gambitbench.assets.fonts import matplotlib_font
 from gambitbench.core.agent import Agent
-from gambitbench.datasets.xiangqi.mate_in_one import enumerate_mate_in_one_moves
-from gambitbench.datasets.xiangqi.runtime import (
-    validate_engine_fingerprint, StrictJSONObjectError, PROTOCOL_VERSION, EvaluationFailure, error_detail, reset_agent, mean_or_none, rounded, status_counts, display,
+from gambitbench.datasets.xiangqi.deadline import (
+    FINAL_MOVE_TIMEOUT_SECONDS, FinalMoveTimeout, call_agent_move, validate_move_timeout,
 )
-from gambitbench.core.metrics import (
+from gambitbench.datasets.xiangqi.mate_in_one import enumerate_mate_in_one_moves
+from gambitbench.datasets.xiangqi.outcome_labels import task_outcome_labels, summarize_task_outcomes, write_outcome_files
+from gambitbench.datasets.xiangqi.perception_metrics import (
+    perception_outcomes, perception_summary_lines, score_board_recognition,
+    summarize_perception_gating,
+)
+from gambitbench.datasets.xiangqi.runtime import (
+    validate_engine_fingerprint, StrictJSONObjectError, PROTOCOL_VERSION, EvaluationFailure, error_detail, extract_strict_uci_move, reset_agent, mean_or_none, rounded, status_counts, display,
+)
+from gambitbench.datasets.xiangqi.resources import (
     finish_task_metrics,
     start_task_metrics,
     summarize_metrics,
 )
-from gambitbench.core.multimodal import ImageAttachment, summarize_paired_modes
+from gambitbench.core.multimodal import ImageAttachment
 from gambitbench.datasets.xiangqi.engines.pikafish import (
     PikafishAnalysis,
     PikafishEngine,
@@ -36,9 +45,11 @@ from gambitbench.datasets.xiangqi.text_encoding import (
     board_state_text,
     piece_symbol,
 )
+from gambitbench.datasets.xiangqi.prompts import ONE_MOVE_SYSTEM, task_prompt
 from gambitbench.datasets.xiangqi.variants.board import Move, VariantBoard
 
 
+PIECE_NAME = {1: "K", 2: "A", 4: "B", 6: "N", 8: "R", 10: "C", 12: "P"}
 PIECE_CN = {
     1: "帅", -1: "将", 2: "仕", -2: "士", 4: "相", -4: "象",
     6: "马", -6: "馬", 8: "车", -8: "車", 10: "炮", -10: "砲",
@@ -58,10 +69,9 @@ XIANGQI_MULTIMODAL_INPUT_MODES = (
     "chinese-piece-image",
     "latin-piece-image",
 )
+XIANGQI_MULTIMODAL_DEFAULT_MODES = ("chinese-piece-image",)
+M2_PROTOCOL_VERSION = "xiangqi-paired-one-move-v3"
 XIANGQI_RENDERER_VERSION = 2
-M2_CP_LOSS_REPORT_CAP = 500.0
-UCI_MOVE_PATTERN = re.compile(r"\b([a-i][0-9][a-i][0-9])\b", re.IGNORECASE)
-COORDINATE_CONVENTION = "UCI a0a1 uses file a-i and rank 0-9; rank 0 is the bottom row."
 
 
 def _piece_base(piece: int) -> int:
@@ -76,6 +86,33 @@ def board_to_compact(board: Sequence[Sequence[int]]) -> str:
         "".join(piece_symbol(value) for value in row)
         for row in board
     )
+
+
+def render_board_manifest(
+    board: Sequence[Sequence[int]], mode: str
+) -> list[dict[str, Any]]:
+    """Return the exact piece/square labels that the PNG renderer will draw."""
+    if mode not in {"chinese-piece-image", "latin-piece-image"}:
+        raise ValueError(
+            "Xiangqi image mode must be chinese-piece-image or latin-piece-image"
+        )
+    if len(board) != 10 or any(len(row) != 9 for row in board):
+        raise ValueError("Xiangqi board must be 10x9")
+    manifest = []
+    for row_index, row in enumerate(board):
+        for column_index, piece in enumerate(row):
+            if not piece:
+                continue
+            base = _piece_base(int(piece))
+            manifest.append({
+                "row": row_index,
+                "column": column_index,
+                "square": f"{FILES[column_index]}{9 - row_index}",
+                "piece_id": int(piece),
+                "side": "red" if piece > 0 else "black",
+                "label": PIECE_AB[base] if mode == "latin-piece-image" else PIECE_CN[base],
+            })
+    return manifest
 
 
 def render_board_png(board: Sequence[Sequence[int]], mode: str) -> bytes:
@@ -104,28 +141,27 @@ def render_board_png(board: Sequence[Sequence[int]], mode: str) -> bytes:
         axis.text(column, 9.7, FILES[column], ha="center", va="center", fontsize=12,
                   fontproperties=bold_font)
 
-    for row_index, row in enumerate(board):
-        for column_index, piece in enumerate(row):
-            if not piece:
-                continue
-            red = piece > 0
-            if mode == "latin-piece-image":
-                face, text_color = ("#D32F2F" if red else "#1E1E1E"), "white"
-                text = PIECE_AB[_piece_base(piece)]
-                edge_color = "#666666"
-            else:
-                face, text_color = "#FFF8E7", ("#D32F2F" if red else "#1E1E1E")
-                text, edge_color = PIECE_CN[_piece_base(piece)], text_color
-            axis.add_patch(
-                patches.Circle(
-                    (column_index, row_index), 0.46, facecolor=face,
-                    edgecolor=edge_color, linewidth=2.2, zorder=3,
-                )
+    for item in render_board_manifest(board, mode):
+        row_index = item["row"]
+        column_index = item["column"]
+        red = item["side"] == "red"
+        if mode == "latin-piece-image":
+            face, text_color = ("#D32F2F" if red else "#1E1E1E"), "white"
+            text = item["label"]
+            edge_color = "#666666"
+        else:
+            face, text_color = "#FFF8E7", ("#D32F2F" if red else "#1E1E1E")
+            text, edge_color = item["label"], text_color
+        axis.add_patch(
+            patches.Circle(
+                (column_index, row_index), 0.46, facecolor=face,
+                edgecolor=edge_color, linewidth=2.2, zorder=3,
             )
-            axis.text(
-                column_index, row_index, text, color=text_color, ha="center",
-                va="center", fontsize=18, zorder=4, fontproperties=bold_font,
-            )
+        )
+        axis.text(
+            column_index, row_index, text, color=text_color, ha="center",
+            va="center", fontsize=18, zorder=4, fontproperties=bold_font,
+        )
     legend = (
         "RED = red side, BLACK = black side\nK=general A=advisor B=elephant "
         "N=horse R=rook C=cannon P=pawn"
@@ -135,20 +171,33 @@ def render_board_png(board: Sequence[Sequence[int]], mode: str) -> bytes:
     axis.text(4.0, 10.25, legend, ha="center", va="center", fontsize=9.5,
               fontproperties=regular_font)
     buffer = BytesIO()
-    figure.savefig(buffer, format="png", dpi=200)
+    figure.savefig(buffer, format="png", dpi=200, metadata={
+        "gambitbench_renderer_version": str(XIANGQI_RENDERER_VERSION),
+        "gambitbench_mode": mode,
+        "gambitbench_piece_manifest": json.dumps(render_board_manifest(board, mode), ensure_ascii=False),
+    })
     plt.close(figure)
     return buffer.getvalue()
 
 
+def render_board(board: Sequence[Sequence[int]], mode: str) -> str:
+    """Legacy compatibility API returning a base64-encoded PNG."""
+
+    return base64.b64encode(render_board_png(board, mode)).decode("ascii")
+
+
 def evaluate_xiangqi_multimodal_tasks(
-    tasks: Sequence[dict[str, Any]], agent: Agent, *, modes: Sequence[str] = XIANGQI_MULTIMODAL_INPUT_MODES,
+    tasks: Sequence[dict[str, Any]], agent: Agent, *, modes: Sequence[str] = XIANGQI_MULTIMODAL_DEFAULT_MODES,
     pikafish_path: str | Path | None = None, pikafish_depth: int = 8,
     pikafish_timeout: float = 60.0, verify_with_pikafish: bool = True,
     step_dir: str | Path | None = None, progress: Callable[[str], None] | None = None,
     pikafish_binary_sha256: str | None = None,
     pikafish_nnue_sha256: str | None = None,
     on_result: Callable[[dict[str, Any]], None] | None = None,
+    pricing: dict | None = None,
+    final_move_timeout_seconds: float = FINAL_MOVE_TIMEOUT_SECONDS,
 ) -> list[dict[str, Any]]:
+    final_move_timeout_seconds = validate_move_timeout(final_move_timeout_seconds)
     unknown = set(modes) - set(XIANGQI_MULTIMODAL_INPUT_MODES)
     if unknown:
         raise ValueError(f"unknown Xiangqi multimodal modes: {', '.join(sorted(unknown))}")
@@ -176,7 +225,8 @@ def evaluate_xiangqi_multimodal_tasks(
                 except Exception as exc:
                     initial_diagnostics.append(error_detail("diagnostic_engine_before", exc))
             for mode in modes:
-                metrics_start = start_task_metrics(agent)
+                metrics_start = start_task_metrics(agent, pricing=pricing)
+                metrics_start["_xiangqi_final_move_timeout_seconds"] = final_move_timeout_seconds
                 diagnostics = list(initial_diagnostics)
                 steps, reasons, error = [], [], None
                 stage = "agent_reset"
@@ -187,6 +237,7 @@ def evaluate_xiangqi_multimodal_tasks(
                         task, agent, mode, step_root=step_root, pikafish=engine,
                         pikafish_depth=pikafish_depth, initial_analysis=initial_analysis,
                         diagnostics=diagnostics,
+                        final_move_timeout_seconds=final_move_timeout_seconds,
                     )
                     status = "invalid" if "invalid_or_illegal_uci" in reasons else "ok"
                 except Exception as exc:
@@ -195,21 +246,29 @@ def evaluate_xiangqi_multimodal_tasks(
                     else:
                         cause = exc
                     malformed = stage == "model" and isinstance(cause, StrictJSONObjectError)
-                    status, success = ("invalid", False) if malformed else ("error", None)
+                    timed_out = isinstance(cause, FinalMoveTimeout)
+                    status, success = ("invalid", False) if malformed or timed_out else ("error", None)
+                    if timed_out:
+                        stage = "timeout"
                     if malformed:
                         stage = "format"
                         steps = [{"step": 0, "actor": "agent", "raw": cause.raw_output or "",
                                   "raw_output": cause.raw_output or "", "uci": "PARSE_FAIL",
-                                  "is_legal": False, "is_opt": False, "engine_cp_loss": None}]
+                                  "is_legal": False, "is_opt": False, "engine_cp_loss": None,
+                                  **score_board_recognition(cause.raw_output or "", task["board"])}]
                     error = error_detail(stage, cause)
-                    reasons = [stage + "_error"]
+                    reasons = ["final_move_timeout" if timed_out else stage + "_error"]
                 agent_steps = [step for step in steps if step["actor"] == "agent"]
                 step = agent_steps[0] if agent_steps else {}
                 result = {
                     "task_id": task["id"], "source_task_id": task.get("source_task_id", task["id"]),
                     "mode": mode, "input_mode": mode, "difficulty": task.get("difficulty", "unknown"),
                     "success": success, "goal_achieved": success, "status": status, "error": error,
-                    "protocol_version": PROTOCOL_VERSION, "diagnostics": diagnostics,
+                    "protocol_version": M2_PROTOCOL_VERSION, "diagnostics": diagnostics,
+                    "recognition_accuracy": step.get("recognition_accuracy", 0.0) if status != "error" else None,
+                    "recognition_exact": step.get("recognition_exact", False) if status != "error" else None,
+                    "recognition_status": step.get("recognition_status", "unavailable"),
+                    "is_legal": step.get("is_legal", False) if status != "error" else None,
                     "legality_rate": mean_or_none(step["is_legal"] for step in agent_steps) if status != "error" else None,
                     "opt_rate": mean_or_none(step["is_opt"] for step in agent_steps) if status != "error" else None,
                     "score": float(success) if success is not None else None,
@@ -218,7 +277,12 @@ def evaluate_xiangqi_multimodal_tasks(
                     "pikafish_preferred_match": bool(step.get("uci") == initial_analysis.bestmove) if initial_analysis else None,
                     "engine_cp_loss": step.get("engine_cp_loss"), "reasons": reasons, "steps": steps,
                     "termination_reason": reasons[-1], "metrics": finish_task_metrics(agent, metrics_start),
+                    **perception_outcomes(
+                        recognition_exact=step.get("recognition_exact", False) if status != "error" else None,
+                        is_legal=step.get("is_legal", False) if status != "error" else None,
+                        success=success),
                 }
+                result["outcome_labels"] = task_outcome_labels(result, task="m2")
                 results.append(result)
                 if on_result is not None:
                     on_result(result)
@@ -237,10 +301,12 @@ def _analysis_value_cp(analysis: PikafishAnalysis) -> float:
 
 
 def _agent_side(task: dict[str, Any]) -> int:
-    color = task["agent_color"]
-    if color not in {"red", "black"}:
-        raise ValueError(f"unsupported Xiangqi agent color: {color!r}")
-    return 1 if color == "red" else -1
+    color = task.get("agent_color")
+    if color is not None:
+        if color not in {"red", "black"}:
+            raise ValueError(f"unsupported Xiangqi agent color: {color!r}")
+        return 1 if color == "red" else -1
+    return -1 if task.get("side_to_move") == "enemy" else 1
 
 
 def _verified_mate_moves(task: dict[str, Any]) -> set[str]:
@@ -272,31 +338,27 @@ def _verify_m2_oracle(
 
 
 def summarize_xiangqi_multimodal(results: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    valid = [result for result in results if result["status"] != "error"]
+    valid = [result for result in results if result.get("status", "ok") != "error"]
     by_mode = {mode: [r for r in results if r["mode"] == mode] for mode in sorted({r["mode"] for r in results})}
-    paired = summarize_paired_modes(valid, baseline_mode="text")
     mode_summary = {}
     for mode, items in by_mode.items():
-        known = [item for item in items if item["status"] != "error"]
-        losses = [item["engine_cp_loss"] for item in known if item.get("engine_cp_loss") is not None]
+        known = [item for item in items if item.get("status", "ok") != "error"]
         mode_summary[mode] = {
-            **status_counts(items), "success": sum(bool(item["success"]) for item in known),
-            "success_rate": mean_or_none(item["success"] for item in known),
-            "mean_legality_rate": mean_or_none(item["legality_rate"] for item in known),
-            "mean_opt_rate": mean_or_none(item["opt_rate"] for item in known),
-            "mean_score": mean_or_none(item["score"] for item in known),
-            "mean_raw_engine_cp_loss": mean_or_none(losses),
-            "mean_capped_engine_cp_loss": mean_or_none(min(loss, M2_CP_LOSS_REPORT_CAP) for loss in losses),
-            "cp_diagnostic_available_count": len(losses),
-            "pikafish_preferred_match_rate": mean_or_none(item.get("pikafish_preferred_match") for item in known),
+            **status_counts(items),
+            "mate_rate": mean_or_none(item["success"] for item in known),
+            "legality_rate": mean_or_none(item["legality_rate"] for item in known),
+            "recognition_accuracy": mean_or_none(item.get("recognition_accuracy") for item in known),
+            **summarize_perception_gating(items),
+            **{"outcome_labels_summary": summarize_task_outcomes(items, task="m2")},
         }
-    for mode in set(by_mode) - {"text"}:
-        paired["visual_gap"].setdefault(mode, {"baseline_mode": "text", "paired_total": 0, "visual_gap": None, "ci95": None})
     return {
         **status_counts(results), "unique_tasks": len({item["source_task_id"] for item in results}),
+        **summarize_perception_gating(results),
+        **{"outcome_labels_summary": summarize_task_outcomes(results, task="m2")},
         "primary_metric": "paired_mate_in_one_success", "oracle_policy": "exact strict checkmate; Pikafish is diagnostic only",
         "difficulty_policy": "same structural D3 strata in every input mode", "by_input_mode": mode_summary,
-        "visual_gap": paired["visual_gap"], "metrics": summarize_metrics(list(results)),
+        "recognition_metric": "correct piece type/color/square divided by union of occupied predicted/true squares; missing transcription=0; text is a transcription control",
+        "metrics": summarize_metrics(list(results)),
     }
 
 
@@ -312,11 +374,8 @@ def write_xiangqi_multimodal_run(
                 handle.write(json.dumps(result, ensure_ascii=False) + "\n")
     summary = summarize_xiangqi_multimodal(results)
     (run_dir / "results.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    lines = ["Xiangqi Multimodal Evaluation", f"Total: {summary['total']} Missing: {summary['missing']}",
-             f"Visual gap: {summary['visual_gap']}"]
-    for mode, values in summary["by_input_mode"].items():
-        lines.append(f"{mode}: success={display(values['success_rate'], '.1%')} missing={values['missing']}")
-    (run_dir / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_outcome_files(run_dir, results, summary, task="m2", recognition_applicable=True,
+                        multimove=False, groups=summary["by_input_mode"])
     return run_dir
 
 
@@ -324,6 +383,7 @@ def _run_multimodal_game(
     task: dict[str, Any], agent: Agent, mode: str, *,
     step_root: Path | None, pikafish: PikafishEngine | None, pikafish_depth: int,
     initial_analysis: PikafishAnalysis | None, diagnostics: list[dict[str, Any]] | None = None,
+    final_move_timeout_seconds: float = FINAL_MOVE_TIMEOUT_SECONDS,
 ) -> tuple[list[dict[str, Any]], bool, list[str]]:
     diagnostics = diagnostics if diagnostics is not None else []
     steps = []
@@ -336,9 +396,12 @@ def _run_multimodal_game(
         if not legal_moves or not verified_mates:
             raise ValueError("dataset position has no legal mate-in-one")
         prompt = _build_multimodal_prompt(board, mode, "", agent_side=side)
+        input_image_sha256 = None
+        input_image_path = None
+        input_image_manifest = None
         if mode == "text":
             stage = "model"
-            raw = agent.generate(prompt, task)
+            raw = call_agent_move(agent.generate, prompt, task, timeout_seconds=final_move_timeout_seconds)
         else:
             stage = "configuration"
             generate_multimodal = getattr(agent, "generate_multimodal", None)
@@ -346,20 +409,30 @@ def _run_multimodal_game(
                 raise ValueError("Xiangqi image modes require generate_multimodal()")
             stage = "render"
             png = render_board_png(board.board, mode)
+            input_image_sha256 = hashlib.sha256(png).hexdigest()
+            input_image_manifest = render_board_manifest(board.board, mode)
             if step_root is not None:
                 task_step_dir = step_root / task["id"]
                 task_step_dir.mkdir(parents=True, exist_ok=True)
-                (task_step_dir / f"{mode}_step00.png").write_bytes(png)
+                image_path = task_step_dir / f"{mode}_step00.png"
+                image_path.write_bytes(png)
+                input_image_path = str(image_path.resolve())
             stage = "model"
-            raw = generate_multimodal(prompt, task, images=[ImageAttachment(data=png, mime_type="image/png")])
+            raw = call_agent_move(generate_multimodal, prompt, task,
+                                  images=[ImageAttachment(data=png, mime_type="image/png")],
+                                  timeout_seconds=final_move_timeout_seconds)
         stage = "judge"
         generated_uci = _extract_uci(raw)
+        recognition = score_board_recognition(raw, board.board)
         move = _move_by_uci(legal_moves, generated_uci)
         cp_before = _analysis_value_cp(initial_analysis) if initial_analysis else None
         step = {"step": 0, "actor": "agent", "uci": generated_uci or "PARSE_FAIL", "raw": raw,
                 "raw_output": raw, "is_legal": move is not None, "is_opt": generated_uci in verified_mates,
                 "verified_mate_moves_uci": sorted(verified_mates), "engine_cp_before": cp_before,
-                "engine_cp_after": None, "engine_cp_loss": None}
+                "engine_cp_after": None, "engine_cp_loss": None,
+                "input_image_sha256": input_image_sha256,
+                "input_image_path": input_image_path,
+                "input_image_manifest": input_image_manifest, **recognition}
         steps.append(step)
         if move is None:
             return steps, False, ["invalid_or_illegal_uci"]
@@ -375,62 +448,40 @@ def _run_multimodal_game(
         step["engine_cp_after"] = rounded(cp_after)
         step["engine_cp_loss"] = rounded(max(0.0, cp_before - cp_after)) if cp_before is not None and cp_after is not None else None
         return steps, success, ["agent_checkmated_opponent" if success else "not_mate_in_one"]
-    except Exception as exc:
+    except (Exception, FinalMoveTimeout) as exc:
+        if isinstance(exc, FinalMoveTimeout):
+            stage = "timeout"
+            steps.append({"step":0, "actor":"agent", "raw":"", "raw_output":"",
+                          "uci":"TIMEOUT", "is_legal":False, "is_opt":False,
+                          "engine_cp_loss":None, "recognition_accuracy":0.0,
+                          "recognition_exact":False, "recognition_status":"timeout",
+                          "input_image_sha256":input_image_sha256,
+                          "input_image_path":input_image_path,
+                          "input_image_manifest":input_image_manifest})
         raise EvaluationFailure(stage, exc, steps) from exc
 
 
-def _build_multimodal_prompt(
-    board: VariantBoard,
-    mode: str,
-    history: str,
-    *,
-    agent_side: int = 1,
-) -> str:
-    """Keep task language constant while withholding legal-move candidates."""
-    agent_color, opponent_color = ("Red", "Black") if agent_side == 1 else ("Black", "Red")
-    board_part = (
-        f"{BOARD_ENCODING}\nCurrent board:\n{board_state_text(board.board)}"
-        if mode == "text"
-        else "Current board: see the attached board image."
-    )
-    return f"""You are choosing one move in a Chinese Xiangqi multimodal benchmark.
-Objective: checkmate {opponent_color} in exactly this one {agent_color} move.
-{COORDINATE_CONVENTION}
-{board_part}
-
-Move history:
-{history or '(initial position)'}
-
-No legal-move list is provided. Generate one legal UCI move yourself.
-Before emitting your JSON, silently verify that the origin square contains one of your pieces, the destination is not occupied by your own piece, the move obeys that piece's movement and path rules, and your own general is not left in check or facing the opposing general.
-Return exactly one JSON object:
-{{"move": "<uci_move>"}}
-Do not include markdown, explanations, or any other text."""
+from gambitbench.core.prompts import xiangqi_one_move_prompt as _build_multimodal_prompt
 
 
 def _extract_uci(raw: str) -> str | None:
-    if not raw:
-        return None
-    values: list[str] = []
     try:
         payload = json.loads(raw)
-        if isinstance(payload, dict):
-            move = payload.get("move")
-            if isinstance(move, str):
-                values.append(move)
-            values.extend(value for value in payload.values() if isinstance(value, str))
     except (json.JSONDecodeError, TypeError):
-        pass
-    values.append(raw)
-    for value in values:
-        match = UCI_MOVE_PATTERN.search(value)
-        if match:
-            return match.group(1).lower()
-    return None
+        return None
+    if not isinstance(payload, dict) or "move" not in payload or set(payload) - {"move", "pieces"}:
+        return None
+    # Perception mistakes must not be confused with move illegality.
+    return extract_strict_uci_move(json.dumps({"move": payload["move"]}))
 
 
 def _move_by_uci(moves: Sequence[Move], uci: str | None) -> Move | None:
     return next((move for move in moves if move.to_uci() == uci), None)
+
+def _format_move(move: Move, board: VariantBoard) -> str:
+    piece = board.board[move.fr][move.fc]
+    return f"{PIECE_NAME.get(abs(_piece_base(piece)), '?')} {move.to_uci()}"
+
 
 def board_to_compact_with_coordinates(board: Sequence[Sequence[int]]) -> str:
     """Render the text condition with the same coordinate labels as images."""

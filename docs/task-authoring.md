@@ -67,19 +67,14 @@ evaluated until their new unique solutions are independently verified.
 
 ## Xiangqi Tasks
 
-Formal Xiangqi records use schema version 2 and persist only FEN, never a second
-10×9 matrix. Use one of the four registered family names and an ID with the
-same prefix.
-
-```json
-{"schema_version":2,"id":"xiangqi-history-0001","family":"xiangqi-history","fen":"5k3/9/9/2R6/9/6C2/1c7/9/3K5/9 w - - 0 1","agent_color":"red","goal":"checkmate","max_plies":20,"difficulty":"long","piece_count":5,"oracle":{"best_move_uci":"d1e1","mate_in_plies":4,"evaluation_cp":null},"tags":[]}
-```
-
-`fen` active color must equal `agent_color`; both generals must exist; tags must
-be sorted unique non-empty strings. Rule-variant records additionally require
-`scenario_id`, `ruleset`, and the normalized structured `rules` list. See
-[`xiangqi-data-card.md`](xiangqi-data-card.md) for the complete contract and
-human-readable examples.
+The current reviewed release uses schema-v2 FEN-only records: D3/H2/M2 each
+have 100 base positions and C2 has 100 same-position standard/variant pairs.
+C2's no-mate oracle can have a null best move; do not apply the old depth-three
+utility schema to it. H2 has certified shortest-mate metadata and bound trees.
+See [the data card](xiangqi-data-card.md) for schema, selection, output and
+validation contracts, [C2's design](xiangqi-c2-one-move.md), and
+[the central prompt API](xiangqi-prompts.md). Declare capabilities on the task
+adapter; do not select history behaviour by matching task names in the runner.
 
 ## One-Stroke Tasks
 

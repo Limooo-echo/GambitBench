@@ -118,7 +118,7 @@ class RuntimeErrorsTests(unittest.TestCase):
         self.assertEqual((bad.status, bad.success), ("invalid", False))
         summary = d3.summarize_mate_in_one([good, missing, bad])
         self.assertEqual((summary["total"], summary["evaluated"], summary["missing"], summary["invalid"]), (3, 2, 1, 1))
-        self.assertEqual(summary["mate_at_one_rate"], .5)
+        self.assertEqual(summary["mate_rate"], .5)
 
     def test_complete_response_is_preserved(self):
         raw = json.dumps({"move": "a8d8", "padding": "evidence " * 150})
@@ -136,7 +136,7 @@ class RuntimeErrorsTests(unittest.TestCase):
         self.assertEqual(received, results)
         self.assertTrue(all(r.status == "error" and r.success is None and r.error["stage"] == "model" for r in results))
         summary = h2.summarize_history(results)
-        self.assertIsNone(summary["success_rate"])
+        self.assertIsNone(summary["mate_rate"])
         self.assertEqual(summary["paired_comparison"]["paired_total"], 0)
 
     def test_h2_refuses_to_drop_history_for_unsupported_agent(self):
@@ -162,7 +162,7 @@ class RuntimeErrorsTests(unittest.TestCase):
         self.assertEqual(result.error["stage"], "opponent_engine")
         self.assertEqual(result.steps[0]["uci"], "a8a7")
 
-    def test_h2_complete_history_reaches_second_turn(self):
+    def test_h2_lagged_one_round_reaches_second_turn_without_old_chat(self):
         class SequenceAgent(FixedAgent):
             def generate(self, *_args):
                 self.calls += 1
@@ -174,20 +174,30 @@ class RuntimeErrorsTests(unittest.TestCase):
             result = h2.evaluate_history_tasks([task_fixture(board=board_fixture(with_pawn=True))], agent)[0]
         self.assertEqual(result.status, "ok")
         self.assertEqual(len(agent.messages), 2)
-        self.assertEqual([m["role"] for m in agent.messages[1]], ["system", "user", "assistant", "user"])
-        self.assertEqual(agent.messages[1][1], agent.messages[0][1])
-        self.assertIn("a6a5", agent.messages[1][-1]["content"])
+        for messages in agent.messages:
+            self.assertEqual([m["role"] for m in messages], ["system", "user"])
+        self.assertNotEqual(agent.messages[1][1], agent.messages[0][1])
+        prompt = agent.messages[1][-1]["content"]
+        self.assertIn("Mode: LAGGED STATE", prompt)
+        self.assertIn(h2.board_state_text(board_fixture(with_pawn=True)), prompt)
+        self.assertIn("a8a7", prompt)
+        self.assertIn("a6a5", prompt)
+        current = VariantBoard(board_fixture(with_pawn=True), [])
+        for side, uci in ((1, "a8a7"), (-1, "a6a5")):
+            current.apply(next(move for move in current.legal_moves(side) if move.to_uci() == uci))
+        self.assertNotIn(h2.board_state_text(current.board), prompt)
+        self.assertEqual(result.history_transport, "lagged_one_round_chat")
 
     def test_m2_no_extra_image_answer_and_reset_each_condition(self):
         agent = FixedAgent("first invalid answer")
         received = []
         with patch.object(m2, "render_board_png", return_value=b"image"):
-            results = m2.evaluate_xiangqi_multimodal_tasks([dict_fixture()], agent, verify_with_pikafish=False, on_result=received.append)
-        self.assertEqual(agent.calls, 3)
-        self.assertEqual(agent.resets, 3)
+            results = m2.evaluate_xiangqi_multimodal_tasks([dict_fixture()], agent, modes=["text","chinese-piece-image"], verify_with_pikafish=False, on_result=received.append)
+        self.assertEqual(agent.calls, 2)
+        self.assertEqual(agent.resets, 2)
         self.assertEqual(received, results)
         self.assertTrue(all(r["status"] == "invalid" and r["success"] is False for r in results))
-        self.assertEqual(m2.summarize_xiangqi_multimodal(results)["by_input_mode"]["text"]["success_rate"], 0)
+        self.assertEqual(m2.summarize_xiangqi_multimodal(results)["by_input_mode"]["text"]["mate_rate"], 0)
 
     def test_m2_diagnostic_start_failure_does_not_suppress_exact_score(self):
         with no_engine(m2):
@@ -202,7 +212,7 @@ class RuntimeErrorsTests(unittest.TestCase):
         with no_engine(d3):
             direct = d3.evaluate_mate_in_one_tasks([task], FixedAgent(raw))[0]
         self.assertTrue(direct.success)
-        self.assertIn("Black must CHECKMATE Red", d3._build_mate_in_one_prompt(task, VariantBoard(black_board, [])))
+        self.assertIn("checkmate Red in exactly this one Black move", d3._build_mate_in_one_prompt(task, VariantBoard(black_board, [])))
         with patch.object(m2, "render_board_png", return_value=b"image"):
             results = m2.evaluate_xiangqi_multimodal_tasks([dict_fixture(board=black_board, agent_color="black", side_to_move="enemy")], FixedAgent(raw), verify_with_pikafish=False)
         self.assertTrue(all(result["success"] for result in results))
@@ -215,8 +225,8 @@ class RuntimeErrorsTests(unittest.TestCase):
         full = h2._full_state_prompt(task, VariantBoard(task.board, []), [])
         history = h2._initial_move_history_messages(task, "initial")[1]["content"]
         for prompt in (full, history):
-            self.assertIn("within 3 half-moves total", prompt)
-            self.assertIn("Stalemate does not complete this task", prompt)
+            self.assertIn("hard total limit of 3 half-moves", prompt)
+            self.assertIn("Stalemate is not checkmate", prompt)
             self.assertNotIn("A forced checkmate exists", prompt)
 
     def test_m2_timeout_excluded_from_paired_denominator(self):
@@ -226,9 +236,9 @@ class RuntimeErrorsTests(unittest.TestCase):
         with patch.object(m2, "render_board_png", return_value=b"image"):
             results = m2.evaluate_xiangqi_multimodal_tasks([dict_fixture()], ImageOutage(), verify_with_pikafish=False)
         summary = m2.summarize_xiangqi_multimodal(results)
-        self.assertEqual(summary["missing"], 2)
-        self.assertEqual(summary["visual_gap"]["chinese-piece-image"]["paired_total"], 0)
-        self.assertIsNone(summary["by_input_mode"]["chinese-piece-image"]["success_rate"])
+        self.assertEqual(summary["missing"], 1)
+        self.assertIsNone(summary["by_input_mode"]["chinese-piece-image"]["mate_rate"])
+        self.assertIsNone(summary["by_input_mode"]["chinese-piece-image"]["legality_rate"])
 
     def test_wrong_engine_hash_preserves_d3_and_m2_exact_scores_without_startup(self):
         actual = {"binary_sha256": "a" * 64, "eval_file_sha256": "b" * 64}
@@ -308,7 +318,7 @@ class RuntimeErrorsTests(unittest.TestCase):
         with patch.object(m2, "render_board_png", return_value=b"image"):
             results = m2.evaluate_xiangqi_multimodal_tasks([dict_fixture()], agent, verify_with_pikafish=False)
         self.assertTrue(all(r["success"] for r in results))
-        self.assertEqual(len(client.options), 3)
+        self.assertEqual(len(client.options), 1)
         for key in ("temperature", "max_tokens", "json_mode"):
             self.assertEqual(len({options[key] for options in client.options}), 1)
 

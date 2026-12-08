@@ -1,20 +1,19 @@
-# [R] Xiangqi Rule Variants C2 (40 frozen formal records across 10 paired scenarios; internal depth-3 oracle).
+# Reviewed C2: 100 base positions; frozen source and prompt contract.
 default_agent: direct
 default_provider: deepseek
-
 token_defaults:
-  agent_max_tokens: 512
-
+  agent_max_tokens: 1024
 task:
-  prompt_version: xiangqi-reasoning-v2
+  prompt_version: xiangqi-c2-one-move-2x2-v1
   family: xiangqi-rule-variants
   path: data/xiangqi/rule_variants/tasks.jsonl
   selection:
     path: data/xiangqi/evaluation_samples/formal/c2.jsonl
-    sha256: ae1b0510cd33e246dffb26645b2abc5ff99563271d7dc5212f5ac2313096d0b1
+    sha256: e0c64e73365f3498d36d60282d905cfdf2e6f29457e4f9c30a6e29b487c3cf6e
   smoke_selection:
     path: data/xiangqi/evaluation_samples/smoke/c2.jsonl
-    sha256: a86f811d402a45f1fdc0bd82b137f74528381414f9a7c47c95ec1f0bc929cf4f
-
+    sha256: 9e402863c225ef8ca9169d12473aede4e27f17d82d84a799598094be00022dfa
 evaluation:
-  oracle_depth: 3
+  final_move_timeout_seconds: 900
+  pricing: null
+  horizon_policy: mate_in_one_2x2
